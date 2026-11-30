@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {usePathname} from 'next/navigation';
-import {canPrefetchQwen,QWEN_PREINSTALL_ORIGIN,chooseQwenDownloadConcurrency} from '../lib/qwen-preinstall-policy.mjs';
+import {canPrefetchQwen,QWEN_PREINSTALL_ORIGIN,chooseQwenDownloadConcurrency,canStartQwenPreinstall} from '../lib/qwen-preinstall-policy.mjs';
 import {getQwenCacheStatus} from '../lib/blackhole-local-llm.mjs';
 
 // No model inference, wasm compilation or 512MB buffering on the UI thread.
@@ -13,8 +13,7 @@ export default function QwenPreinstallBootstrap(){
  useEffect(()=>{const sync=()=>{try{setEnabled(localStorage.getItem('infinitum.qwen.preinstall.enabled')==='1')}catch{setEnabled(false)}};sync();window.addEventListener('infinitum:qwen-preinstall',sync);return()=>window.removeEventListener('infinitum:qwen-preinstall',sync)},[]);
  useEffect(()=>{
   // The standalone OpenBot Studio loads local models only after explicit consent.
-  if(pathname!=='/agentes'&&pathname!=='/superagente')return;
-  if(!enabled)return;
+  if(!canStartQwenPreinstall(pathname,enabled))return;
   if(typeof window==='undefined'||window.location.hostname!==QWEN_PREINSTALL_ORIGIN)return;
   if(typeof Worker==='undefined'||!navigator.storage?.estimate)return;
   let stopped=false,installer=null,renew=null;

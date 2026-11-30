@@ -10,7 +10,7 @@ test('CPU/WebAssembly is the default backend even when WebGPU is available',()=>
  assert.equal(v.device,'wasm');
  assert.equal(selectLocalQwenBackend({webgpu:false,memoryGb:4}).device,'wasm');
 });
-test('Killa starts with safe immediate draft while other AI screens retain existing explicit local settings',()=>{
+test('AI screens default to immediate evidence and require opt-in for local model execution',()=>{
  const workbench=read('components/openbot-workbench.jsx');
  const superagent=read('app/superagente/page.jsx');
  const legal=read('components/office-legal-agent-panel.jsx');
@@ -18,9 +18,10 @@ test('Killa starts with safe immediate draft while other AI screens retain exist
  assert.match(workbench,/\[consent,setConsent\]=useState\(false\)/);
  assert.match(workbench,/setDraft\(authoritative\.slice\(0,18000\)\)/);
  assert.match(workbench,/\[preferCpu,setPreferCpu\]=useState\(true\)/);
- assert.match(superagent,/\[engine,setEngine\]=useState\('qwen'\)/);
+ assert.match(superagent,/\[engine,setEngine\]=useState\('evidencias'\)/);
  assert.match(superagent,/consent:true,preferCpu:true/);
- assert.match(legal,/\[consentQwen,setConsentQwen\]=useState\(true\)/);
+ assert.match(legal,/\[consentQwen,setConsentQwen\]=useState\(false\)/);
+ assert.match(legal,/if\(!consentQwen\)throw Error/);
 });
 test('no WebGPU consent interstitial blocks Qwen, no online provider called without opt-in',()=>{
  const superagent=read('app/superagente/page.jsx');
