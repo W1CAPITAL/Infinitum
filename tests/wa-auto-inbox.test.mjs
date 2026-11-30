@@ -14,7 +14,8 @@ test('QR gerado no navegador por pacote local e token preservado no servidor',()
 test('Integracoes indicam o estado real do WA.Auto',()=>{
  const s=file('components/office-integrations.jsx');
  assert.match(s,/WA.Auto · WhatsApp interno/);
- assert.match(s,/wa\.connected/);
+ assert.match(s,/serviceState\(checks\[k\],k\)/);
+ assert.match(s,/setChecks\(\{ai:requests\[0\],wa:requests\[1\],courts:requests\[2\]\}\)/);
 });
 
 test('WA.Auto missing endpoint pauses repeated failing status requests but allows manual retry and ZapFast link',()=>{

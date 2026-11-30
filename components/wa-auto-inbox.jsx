@@ -200,6 +200,7 @@ export default function WaAutoInbox({db,userId}){
    const r=await api(name,payload);
    if(r.connection)setStatus(old=>({...old,configured:true,connected:r.connection.status==='ready',connection:r.connection}));
    if(name==='send'){
+    if(r.accepted!==true)throw Error('O serviço não confirmou a aceitação. Confira o histórico antes de tentar novamente.');
     accepted=true;setDrafts(old=>updateChatDraft(old,targetJid,''));setNotice(acceptedSendState(true,false).notice);
     const jid=targetJid;
     if(jid&&r.messageId){
@@ -208,6 +209,7 @@ export default function WaAutoInbox({db,userId}){
      if(activeJid.current===jid)setMessages(old=>mergeMessages(old,[echo],5000));
      await persistArchive([current||{jid,name:jid.split('@')[0]}],[echo]).catch(e=>setArchiveWarning(e.message));
     }
+    if(!r.messageId)setArchiveWarning('Envio aceito, mas ainda sem identificador para arquivar. Confira o histórico antes de reenviar.');
     if(jid)await reloadMessages(jid).catch(e=>setArchiveWarning('Envio aceito; atualização de histórico indisponível: '+e.message));
     await reloadChats(query,groups).catch(()=>{});
    }
@@ -276,7 +278,7 @@ export default function WaAutoInbox({db,userId}){
       <div className="wa-message-list" aria-live="polite">{moreArchive&&<button className="wa-button ghost inf-history-more" type="button" disabled={olderBusy} onClick={readOlder}>{olderBusy?'Carregando…':'Mensagens anteriores'}</button>}{currentMessages.length?currentMessages.map((m,i)=><div className={'wa-message '+(m.is_from_me?'outgoing':'incoming')} key={m.id||i}><div>{String(m.content||'').slice(0,4000)|| (m.media_type?'[Mídia: '+m.media_type+']':'[Mensagem sem texto]')}</div><small>{stamp(m.timestamp)}{m.is_from_me?' · '+messageState(m):''}</small></div>):<div className="wa-empty"><MessageCircle size={28}/><strong>Nenhuma mensagem nesta conversa</strong><p>Não há mensagens arquivadas para esta conversa. O histórico recebido por outros aparelhos depende do sincronismo do WhatsApp.</p></div>}</div>
       <OfficeLegalAgentPanel key={current.jid} db={db} selected={current} connected={connected} messages={currentMessages}
         onSent={()=>{reloadMessages(current.jid).catch(()=>{});reloadChats(query,groups).catch(()=>{});}}/>
-      <form className="wa-composer" onSubmit={e=>{e.preventDefault();if(!draft.trim()||!connected)return;action('send',{to:current.is_group?current.jid:(current.phone||current.jid.split('@')[0]),message:draft.trim(),approved:true})}}><textarea aria-label="Mensagem WhatsApp" value={draft} maxLength={3000} rows={2} placeholder={connected?'Escreva sua mensagem...':'Histórico em leitura; conecte para enviar'} disabled={!connected||!!busy} onChange={e=>setDraft(e.target.value)}/><div className="wa-compose-footer"><small>Destinatário: {userName(current)} · rascunho desta conversa · {draft.length}/3000</small><button className="wa-button" type="submit" disabled={!connected||!draft.trim()||!!busy}><Send size={16}/> {busy==='send'?'Enviando...':'Enviar'}</button></div></form>
+      <form className="wa-composer" onSubmit={e=>{e.preventDefault();if(!draft.trim()||!connected)return;action('send',{to:current.is_group?current.jid:(current.phone||current.jid.split('@')[0]),message:draft.trim(),approved:true})}}><textarea aria-label="Mensagem WhatsApp" value={draft} maxLength={3000} rows={2} placeholder={connected?'Escreva sua mensagem...':'Histórico em leitura; conecte para enviar'} disabled={!connected||!!busy} onChange={e=>setDraft(e.target.value)}/><div className="wa-compose-footer"><small>Destinatário: {userName(current)} · rascunho desta conversa · {draft.length}/3000. Entrega e leitura dependem da confirmação do WhatsApp.</small><button className="wa-button" type="submit" disabled={!connected||!draft.trim()||!!busy}><Send size={16}/> {busy==='send'?'Enviando...':'Enviar'}</button></div></form>
      </>:<div className="wa-no-chat"><div className="wa-no-chat-art"><MessageSquare size={52}/></div><h2>Um espaço para cada conversa</h2><p>Escolha um contato ao lado, consulte o histórico e responda sem sair do CRM.</p><div><ShieldCheck size={16}/> Conversas do WA.Auto, sem integração oficial da Meta</div></div>}
    </section>
   </section>

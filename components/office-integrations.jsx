@@ -15,7 +15,7 @@ const OPTIONS=[
 ];
 const getItems=p=>Array.isArray(p?.items)?p.items:[];
 function Body({db}){
- const [ai,setAi]=useState({configured:false}),[wa,setWa]=useState({configured:false});
+ const [ai,setAi]=useState({configured:false});
  const [checks,setChecks]=useState({ai:{status:'pending'},wa:{status:'pending'},courts:{status:'pending'}}),[checkedAt,setCheckedAt]=useState(null),[loading,setLoading]=useState(false),[query,setQuery]=useState('');
  const inFlight=useRef(false);
  const [courts,setCourts]=useState([]),[more,setMore]=useState(false),[notice,setNotice]=useState('');
@@ -28,8 +28,8 @@ function Body({db}){
    const get=async path=>{const response=await fetch(path,{...init,signal:AbortSignal.timeout(15000)});const body=await response.json();if(!response.ok||!body?.ok)throw Error('Consulta indisponível');return body};
    const requests=await Promise.allSettled(['/api/office/ai/status','/api/office/whatsapp/status','/api/office/courts'].map(get));
    setChecks({ai:requests[0],wa:requests[1],courts:requests[2]});
-   setAi(requests[0].status==='fulfilled'?requests[0].value:{configured:false});setWa(requests[1].status==='fulfilled'?requests[1].value:{configured:false});setCourts(requests[2].status==='fulfilled'?getItems(requests[2].value):[]);setCheckedAt(new Date());
-  }catch{setChecks({ai:{status:'rejected'},wa:{status:'rejected'},courts:{status:'rejected'}});setAi({});setWa({});setCourts([])}finally{setLoading(false);inFlight.current=false}
+   setAi(requests[0].status==='fulfilled'?requests[0].value:{configured:false});setCourts(requests[2].status==='fulfilled'?getItems(requests[2].value):[]);setCheckedAt(new Date());
+  }catch{setChecks({ai:{status:'rejected'},wa:{status:'rejected'},courts:{status:'rejected'}});setAi({});setCourts([])}finally{setLoading(false);inFlight.current=false}
  },[db]);
  useEffect(()=>{load().catch(()=>{})},[load]);
  const status=k=>k==='ai'||k==='wa'?serviceState(checks[k],k):{label:'Recurso interno · abrir para usar',tone:'neutral'};
@@ -51,14 +51,14 @@ function Body({db}){
   </header>
   <div className="inf-integration-health"><div><strong>Inteligência artificial</strong><span data-tone={status('ai').tone}>{status('ai').label}</span></div><div><strong>WhatsApp</strong><span data-tone={status('wa').tone}>{status('wa').label}</span></div><div><strong>Diretório judicial</strong><span data-tone={serviceState(checks.courts,'courts').tone}>{serviceState(checks.courts,'courts').label}</span></div><small>{checkedAt?'Última verificação: '+checkedAt.toLocaleString('pt-BR'):'Aguardando consulta'}</small></div>
   <div className="blackhole-native-integrations-grid">
-   {OPTIONS.map(item=>{const Icon=item.icon;return <Link key={item.title} href={item.route} className="blackhole-native-integration">
+   {OPTIONS.map(item=>{const Icon=item.icon;return <Link prefetch={false} key={item.title} href={item.route} className="blackhole-native-integration">
     <span className="blackhole-native-icon"><Icon size={20}/></span><strong>{item.title}</strong><p>{item.desc}</p>
     <small data-tone={status(item.type).tone}>{status(item.type).label}</small>
    </Link>})}
   </div>
   <div className="inf-integrations-desk"><section className="inf-panel"><h2><ShieldCheck size={16}/> WA.Auto · WhatsApp sem API oficial</h2>
    <p>O CRM usa o WA.Auto/Baileys em um worker persistente. Abra as conversas aqui mesmo, conecte seu aparelho e envie após revisar a mensagem. O serviço precisa de credenciais configuradas no Vercel.</p>
-   <div className="office-action-row"><Link href="/whatsapp" className="inf-btn primary">Abrir atendimento e conversa</Link>
+   <div className="office-action-row"><Link prefetch={false} href="/whatsapp" className="inf-btn primary">Abrir atendimento e conversa</Link>
     <a href="https://web.whatsapp.com/" className="inf-btn" rel="noopener noreferrer" target="_blank">Abrir WhatsApp Web <ExternalLink size={13}/></a></div>
    <p>WA.Auto utiliza Baileys; Wechaty e Evolution são alternativas que exigem servidor persistente. A conexão só é indicada quando o serviço confirma o estado conectado. Nenhum deles está vinculado automaticamente ao BLACKHOLE. Conexão por QR não será indicada sem QR verdadeiro.</p>
   </section>
