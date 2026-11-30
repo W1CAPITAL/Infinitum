@@ -51,7 +51,8 @@ test('dashboard e prazos exibem auditoria, nunca reutilizam retornos concluidos 
 
 test('filtro do painel abre a auditoria de hoje sem confundir prazo vencido',()=>{
  const operations=read('components/lexis-operations.jsx');
- assert.match(operations,/new URLSearchParams\(window.location.search\)/);
+ assert.match(operations,/useSearchParams\(\)\.toString\(\)/);
+ assert.match(operations,/new URLSearchParams\(urlQuery\)/);
  assert.match(operations,/atendimentos_hoje/);
  assert.match(operations,/meus_atendimentos/);
  assert.match(operations,/Agendamentos concluídos por data/);

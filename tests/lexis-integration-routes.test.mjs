@@ -13,7 +13,8 @@ test('prazos e audiências usam o banco principal e não voltam à tabela legada
   assert.ok(sources.includes("'"+name+"'"),'fonte Lexis ausente: '+name);
  }
  assert.match(sources,/\.eq\('empresa_id',company\)/);
- assert.match(sources,/\.range\(from,from\+pageSize-1\)/);
+ assert.match(sources,/\.range\(from,from\+size-1\)/);
+ assert.match(sources,/retryReadPage/);
  assert.match(sources,/ultimo_retorno/);
  assert.match(operations,/summarizeLexisReturns/);
 });
@@ -32,7 +33,7 @@ test('agenda suporta retornos, prazos e audiências no tema Infinitum',()=>{
 test('/report mantém PDF original, mas lê processos Lexis em páginas',()=>{
  const report=src('app/report/page.jsx');
  assert.match(report,/fetchCompanyRows\(db,'processos',col,empresaId\)/);
- assert.match(src('lib/lexis-company-data.mjs'),/\.range\(from,from\+pageSize-1\)/);
+ assert.match(src('lib/lexis-company-data.mjs'),/\.range\(from,from\+size-1\)/);
  assert.match(report,/adaptLexisToExecutiveReport/);
  assert.match(report,/<ReportPrintDocument/);
  assert.match(report,/return <LegacyReportPage\/>/);
