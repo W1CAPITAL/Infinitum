@@ -73,3 +73,35 @@ test('company operational report exposes authorized team aggregates without gran
  assert.match(toLexisIntelligenceCsv(summary,'mes'),/"Atividades cadastradas no período";"22"/);
  assert.match(toLexisIntelligenceCsv(summary,'mes'),/"Escopo das investigações internas";"restrito"/);
 });
+
+test('report distinguishes unavailable judicial auditing from CRM classifications and overdue returns',()=>{
+ const report={portfolio:{encerrados:10,vencidos:0},merito:{
+  oficial:{encerrados:10,procedentes:0,sem_classificacao:10,registros_auditados:0},
+  cadastroEncerrados:{procedentes:2,improcedentes:3,sem_indicador:5}
+ },desfechos:{registros_classificados:0,recebimento_relatado:0},retorno:{semRetornoLongo:4}};
+ const sections=buildReportSections(report);
+ const value=(id,label)=>sections.find(s=>s.id===id).metrics.find(m=>m.label===label).value;
+ assert.equal(value('merito','Procedência identificada'),null);
+ assert.equal(value('merito','Sem classificação judicial registrada'),10);
+ assert.equal(value('merito-cadastro','Procedência cadastrada'),2);
+ assert.equal(value('desfechos','Relatos de recebimento'),null);
+ assert.equal(value('retornos','Retornos vencidos'),0);
+ assert.equal(value('retornos','Sem retorno há 30 dias ou mais'),4);
+});
+
+test('company administrators get operational breakdowns with no reserved audit metrics',()=>{
+ const report={escopo:{encerramentos:'operacional'},atividadesPeriodo:{total:10},
+  encerramentos:{processosManuais:2,encerramentosManuais:3,manuaisPermanecemEncerrados:1,
+   porUsuario:[{nome:'Colaborador',processos:2,eventos:3,permanecemEncerrados:1}]},
+  trabalhoOperacional:{registros:4,processosDistintos:2,comContatoConfirmado:0,
+   porUsuario:[{nome:'Colaborador',registros:4,processos:2}],porCategoria:[{categoria:'analise_processual',registros:4,processos:2}]}};
+ const sections=buildReportSections(report);
+ const closures=sections.find(s=>s.id==='encerramentos');
+ const work=sections.find(s=>s.id==='trabalho');
+ assert.equal(closures.metrics.find(m=>m.label==='Permanecem encerrados').value,1);
+ assert.ok(!closures.metrics.some(m=>m.label.includes('teste')));
+ assert.deepEqual(closures.rows,[['Colaborador',2,3,1]]);
+ assert.equal(work.metrics.find(m=>m.label==='Atividades fora do atendimento').value,4);
+ assert.deepEqual(work.secondary.rows,[['Colaborador',4,2]]);
+ assert.equal(buildReportSections({atividadesPeriodo:{total:10}}).find(s=>s.id==='trabalho').metrics.length,1);
+});
