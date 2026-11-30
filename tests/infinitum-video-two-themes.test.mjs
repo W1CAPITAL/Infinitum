@@ -66,3 +66,17 @@ test('inspiração do vídeo preserva componentes reais e nunca remonta a grade 
  assert.match(board,/onDrop/);
  assert.match(board,/STAGES\.map/);
 });
+
+test('CSS fallback tokens match the actual selected light and dark palettes before JS hydration',()=>{
+ const css=read('app/infinitum-dual-themes.css');
+ const tokens={page:'page',surface:'surface',ink:'ink',muted:'muted',accent:'accent','accent-ink':'accentInk',nav:'nav','nav-ink':'navInk',border:'border',tint:'tint','tint-ink':'tintInk','neutral-bg':'neutralBg','neutral-ink':'neutralInk','warning-bg':'warningBg','warning-ink':'warningInk','success-bg':'successBg','success-ink':'successInk','danger-bg':'dangerBg','danger-ink':'dangerInk'};
+ for(const theme of CRM_THEMES){
+  const marker='html[data-crm-theme="infinitum"][data-crm-mode="'+theme.mode+'"]{';
+  const start=css.indexOf(marker);assert.ok(start>=0);
+  const block=css.slice(start,css.indexOf('}',start));
+  for(const [token,key] of Object.entries(tokens)){
+   const actual=block.match(new RegExp('--ui-'+token+':(#(?:[0-9a-f]{6}));','i'))?.[1];
+   assert.equal(actual,theme[key],theme.mode+' '+token);
+  }
+ }
+});

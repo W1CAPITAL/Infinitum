@@ -11,3 +11,12 @@ test('guia não declara como configurados provedores que dependem de chaves',()=
  const guide=read('docs/ESCRITORIO-JURIDICO.md');
  for(const t of ['LEGAL_AI_API_KEY','WHATSAPP_APP_SECRET','TURNSTILE_SECRET_KEY','SUPABASE_SERVICE_ROLE_KEY','RLS','consentimento'])assert.ok(guide.includes(t),t);
 });
+
+test('legacy aliases lead to the current legal workspaces, not the old finance screens',async()=>{
+ const {default:config}=await import('../next.config.mjs');
+ const redirects=new Map((await config.redirects()).map(r=>[r.source,r.destination]));
+ assert.equal(redirects.has('/tarefas'),false);
+ assert.equal(redirects.get('/report'),'/relatorios');
+ assert.equal(redirects.get('/finalizados'),'/encerrados');
+ assert.equal(redirects.get('/minhas-atividades'),'/atividades');
+});
