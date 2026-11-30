@@ -25,7 +25,11 @@ jobs:
       - name: Install dependencies
         id: install
         run: npm install --no-audit --no-fund
+      - name: Install PDF extraction verifier
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Unit and regression tests
+        env:
+          REQUIRE_PDFTOTEXT: '1'
         run: npm test
       - name: Typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

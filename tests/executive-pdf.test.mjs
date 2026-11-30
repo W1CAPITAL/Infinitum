@@ -1,5 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {buildExecutivePdf} from '../lib/executive-pdf.mjs';
 const decode=bytes=>new TextDecoder().decode(bytes);
@@ -28,10 +30,17 @@ test('PDF export uses the loaded model rather than printing a hidden screen',()=
  assert.doesNotMatch(ui,/window\.print\(/);
 });
 test('Poppler extracts the actual report and Portuguese text when installed',t=>{
- try{execFileSync('pdftotext',['-v'],{stdio:'ignore'})}catch(e){if(e.code==='ENOENT'){t.skip('Poppler unavailable');return}throw e}
+ // Some Windows pdftotext builds return exit 99 for -v even when extraction works.
+ // Exercise the actual document, not the version command; only absence can skip.
  const bytes=buildExecutivePdf({headline:{total:27,ativos:20,atividades:55},team:[{nome:'João da Silva',atividades:{registros:55}}]},{period:'Mês atual'});
- const extracted=execFileSync('pdftotext',['-','-'],{input:Buffer.from(bytes),encoding:'utf8'});
- assert.match(extracted,/Relatório executivo/);assert.match(extracted,/João da Silva/);assert.match(extracted,/55/);
+ const folder=mkdtempSync(join(tmpdir(),'infinitum-pdf-')),source=join(folder,'report.pdf'),target=join(folder,'report.txt');
+ try{
+  writeFileSync(source,bytes);
+  try{execFileSync('pdftotext',['-enc','UTF-8',source,target],{stdio:'pipe',timeout:15000})}
+  catch(e){if(e.code==='ENOENT'&&process.env.REQUIRE_PDFTOTEXT!=='1'){t.skip('Poppler unavailable');return}throw e}
+  const extracted=readFileSync(target,'utf8');
+  assert.match(extracted,/Relatório executivo/);assert.match(extracted,/João da Silva/);assert.match(extracted,/55/);
+ }finally{rmSync(folder,{recursive:true,force:true})}
 });
 
 test('export includes the same detailed sections and daily closures shown on screen',()=>{
