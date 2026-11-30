@@ -100,7 +100,7 @@ export default function LexisIntelligenceWorkspace({db,session,mode='report'}){
    <button type="button" className="inf-btn" disabled={!model||waiting} onClick={exportCsv}><Download size={15}/> Exportar CSV</button>
    <button type="button" className="inf-btn primary" disabled={!model||waiting} onClick={exportPdf}><Download size={15}/> Baixar PDF</button>
   </div></header>
-  <nav className="lxi-links" aria-label="Áreas de gestão">{model?.scope?.equipe==='restrita'?<span className="inf-btn" aria-disabled="true" title="Acesso exclusivo de Supervisor ou Superadmin"><ShieldCheck size={15}/> Supervisão restrita</span>:<Link prefetch={false} href="/supervisao" aria-current={mode==='supervision'?'page':undefined}><ShieldCheck size={15}/> Supervisão</Link>}<Link prefetch={false} href="/relatorios" aria-current={mode==='report'?'page':undefined}><BarChart3 size={15}/> Relatórios</Link><Link prefetch={false} href="/tarefas"><CalendarClock size={15}/> Tarefas</Link><Link prefetch={false} href="/vencidos"><AlertTriangle size={15}/> Vencidos</Link></nav>
+  <nav className="lxi-links" aria-label="Áreas de gestão">{(model?.scope?.supervisao==='restrita'||model?.scope?.equipe==='restrita')?<span className="inf-btn" aria-disabled="true" title="Acesso exclusivo de Supervisor ou Superadmin"><ShieldCheck size={15}/> Supervisão restrita</span>:<Link prefetch={false} href="/supervisao" aria-current={mode==='supervision'?'page':undefined}><ShieldCheck size={15}/> Supervisão</Link>}<Link prefetch={false} href="/relatorios" aria-current={mode==='report'?'page':undefined}><BarChart3 size={15}/> Relatórios</Link><Link prefetch={false} href="/tarefas"><CalendarClock size={15}/> Tarefas</Link><Link prefetch={false} href="/vencidos"><AlertTriangle size={15}/> Vencidos</Link></nav>
   {waiting&&<p className="lxd-message" role="status">Consultando os indicadores reais do período no Supabase...</p>}
   {!waiting&&state.error&&<div className="lxd-message danger" role="alert"><AlertTriangle size={18}/><span>Não foi possível consultar: {state.error} Nenhum KPI foi substituído por estimativa.</span><button type="button" className="inf-btn" onClick={()=>setVersion(x=>x+1)}>Tentar novamente</button></div>}
   {result?.warnings?.length>0&&<p role="alert" className="lxd-message">Algumas fontes não responderam: {result.warnings.join(' · ')}. Os respectivos indicadores permanecem indisponíveis.</p>}
@@ -117,7 +117,7 @@ export default function LexisIntelligenceWorkspace({db,session,mode='report'}){
     <Stat icon={AlertTriangle} title="Retornos vencidos" value={h.vencidos} description="Somente vencimentos confirmados" to="/tarefas?tipo=retorno&escopo=carteira&status=vencido" alert/>
     <Stat icon={Users} title="Atendimentos registrados" value={h.atendimentos} description="Eventos identificados no período selecionado" to="/tarefas"/>
     <Stat icon={CalendarClock} title="Processos atendidos" value={h.processosAtendidos} description="Processos distintos no histórico do período" to="/tarefas"/>
-    <Stat icon={FileText} title="Atividades registradas no período" value={h.atividades} description="Trabalho cadastrado no período, separado dos atendimentos" to="/atividades"/>
+    <Stat icon={FileText} title="Atividades registradas no período" value={h.atividadesPeriodo??h.atividades} description="Trabalho cadastrado no período, separado dos atendimentos" to="/atividades"/>
     <Stat icon={FileText} title="Atividades · histórico completo" value={h.atividadesHistorico} description="Registros efetivamente salvos, todas as datas" to="/atividades"/>
     <Stat icon={RefreshCw} title="Novidades na carteira" value={h.novidades} description="Sinais identificados na carteira atual" to="/processos"/>
     <Stat icon={AlertTriangle} title="Sem retorno registrado" value={h.semRetorno} description="Pendências de acompanhamento, conforme fonte" to="/tarefas" alert/>
@@ -128,7 +128,7 @@ export default function LexisIntelligenceWorkspace({db,session,mode='report'}){
     <article className="lxd-panel"><div className="lxd-heading"><div><span>FONTE: HISTÓRICO DA EMPRESA</span><h2>Produtividade</h2><p>Atendimentos, atividades e edição são eventos diferentes; não somar como clientes atendidos.</p></div></div>
      <div className="lxi-productivity">
       <div><span>Atendimentos no período</span><strong>{number(h.atendimentos)}</strong></div>
-      <div><span>Atividades registradas</span><strong>{number(h.atividades)}</strong></div>
+      <div><span>Atividades registradas</span><strong>{number(h.atividadesPeriodo??h.atividades)}</strong></div>
       <div><span>Edições auditadas</span><strong>{number(h.edicoes)}</strong></div>
       <div><span>Colaboradores detalhados</span><strong>{result?.report?.equipe?.pessoas?number(model.team.length):'—'}</strong></div>
      </div>
@@ -141,7 +141,7 @@ export default function LexisIntelligenceWorkspace({db,session,mode='report'}){
    </section>
    </>}
    {mode==='supervision'&&superView==='analysis'&&<AnalysisPanel analysis={model.analysis}/>}
-   {(mode==='report'||superView==='team')&&result?.report?.equipe?.pessoas&&<section id="equipe" className="lxi-team report-completo-shell" aria-label="Produtividade por colaborador">
+   {(mode==='report'||superView==='team')&&result?.report?.equipe?.pessoas&&model.scope?.equipe!=='resumo_empresa'&&<section id="equipe" className="lxi-team report-completo-shell" aria-label="Produtividade por colaborador">
     <TeamReport data={result.report.equipe} currentUserId={session.user.id}/>
    </section>}
    {(mode==='report'||superView==='team')&&!result?.report?.equipe?.pessoas&&<p id="equipe" className="lxd-message">{model.scope?.equipe==='restrita'?'O detalhamento de equipe exige acesso Supervisor ou Superadmin.':'Detalhamento por colaborador não retornado pela consulta.'}</p>}
