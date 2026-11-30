@@ -23,12 +23,16 @@ jobs:
         with:
           node-version: "22"
       - name: Install dependencies
+        id: install
         run: npm install --no-audit --no-fund
       - name: Unit and regression tests
         run: npm test
       - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
       - name: DOM tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:dom
       - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
