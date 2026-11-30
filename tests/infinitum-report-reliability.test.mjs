@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildReportSections} from '../lib/infinitum-report-executive.mjs';
+import {summarizeLexisSnapshots,toLexisIntelligenceCsv} from '../lib/lexis-intelligence.mjs';
+import {fetchCompanyRows} from '../lib/lexis-company-data.mjs';
+
+test('merit audit exposes unclassified closed cases without inventing outcomes',()=>{
+ const sections=buildReportSections({merito:{oficial:{encerrados:739,procedentes:0,sem_classificacao:739}}});
+ const metrics=sections.find(s=>s.id==='merito').metrics;
+ assert.equal(metrics.find(m=>m.label==='Sem classificação judicial registrada')?.value,739);
+ assert.equal(metrics.find(m=>m.label==='Procedência identificada')?.value,0);
+});
+test('daily chronology uses ISO ymd instead of localized weekday, and scope is explicit',()=>{
+ const summary=summarizeLexisSnapshots({report:{escopo:{carteira:'individual',historico:'empresa',atividades:'individual',equipe:'restrita'},portfolio:{total:965,baixas:1,cumprimentos:162,procedentes:14},historico:{dias:[{day:'SEG',ymd:'2026-11-30',atendimentos:9}]}}});
+ assert.deepEqual(summary.timeline,[{day:'2026-11-30',count:9}]);
+ assert.equal(summary.scope.carteira,'individual');
+ assert.equal(summary.scope.historico,'empresa');
+ assert.equal(summary.headline.cumprimentos,162);
+});
+test('CSV exports detail sections, daily values and unavailable metrics without zero fabrication',()=>{
+ const summary=summarizeLexisSnapshots({report:{escopo:{carteira:'individual'},portfolio:{total:965}}});
+ const csv=toLexisIntelligenceCsv(summary,'mes',{sections:[{title:'Auditoria judicial',metrics:[{label:'Sem classificação',value:739},{label:'Indisponível',value:null}]}],daily:[{ymd:'2026-11-30',atendimentos:9,encerramentos:null}]});
+ assert.match(csv,/"Sem classificação";"739"/);
+ assert.match(csv,/"Indisponível";""/);
+ assert.match(csv,/"2026-11-30";"9";""/);
+ assert.match(csv,/"individual"/);
+});
+test('temporary query failure retries the same offset; authorization failure never retries',async()=>{
+ let calls=0;
+ const records=Array.from({length:7},(_,i)=>({id:i+1}));
+ const db={from(){return {select(){return this},eq(){return this},order(){return this},async range(a,b){calls++;if(calls===1)return{error:{code:'57014',message:'canceling statement due to statement timeout'}};return{data:records.slice(a,b+1)}}}}};
+ assert.equal((await fetchCompanyRows(db,'processos','id','company',{pageSize:4})).length,7);
+ assert.ok(calls>=3);
+ let denied=0;
+ const authDb={from(){return {select(){return this},eq(){return this},order(){return this},async range(){denied++;return{error:{code:'42501',message:'permission denied'}}}}}};
+ await assert.rejects(fetchCompanyRows(authDb,'processos','id','company',{pageSize:4}),/permission denied/);
+ assert.equal(denied,1);
+});
