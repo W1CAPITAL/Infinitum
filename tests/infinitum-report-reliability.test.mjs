@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildReportSections,executiveSeries} from '../lib/infinitum-report-executive.mjs';
+import {buildExecutivePdf} from '../lib/executive-pdf.mjs';
 import {loadLexisIntelligence,summarizeLexisSnapshots,toLexisIntelligenceCsv} from '../lib/lexis-intelligence.mjs';
 import {fetchCompanyRows} from '../lib/lexis-company-data.mjs';
 
@@ -77,14 +78,26 @@ test('company operational report exposes authorized team aggregates without gran
 test('report distinguishes unavailable judicial auditing from CRM classifications and overdue returns',()=>{
  const report={portfolio:{encerrados:10,vencidos:0},merito:{
   oficial:{encerrados:10,procedentes:0,sem_classificacao:10,registros_auditados:0},
-  cadastroEncerrados:{procedentes:2,improcedentes:3,sem_indicador:5}
+  cadastroEncerrados:{procedentes:2,improcedentes:3,sem_indicador:5},
+  cumprimentosAtivos:12,cumprimentosEncerrados:4,cumprimentosPendentes:0,cumprimentosRevisar:2
  },desfechos:{registros_classificados:0,recebimento_relatado:0},retorno:{semRetornoLongo:4}};
  const sections=buildReportSections(report);
- const value=(id,label)=>sections.find(s=>s.id===id).metrics.find(m=>m.label===label).value;
- assert.equal(value('merito','Procedência identificada'),null);
+ const section=id=>sections.find(s=>s.id===id);
+ const value=(id,label)=>section(id).metrics.find(m=>m.label===label)?.value;
+ assert.equal(value('merito','Procedência identificada'),undefined);
  assert.equal(value('merito','Sem classificação judicial registrada'),10);
  assert.equal(value('merito-cadastro','Procedência cadastrada'),2);
- assert.equal(value('desfechos','Relatos de recebimento'),null);
+ assert.equal(value('desfechos','Relatos de recebimento'),undefined);
+ assert.equal(value('desfechos','Cumprimentos encerrados indicados'),4);
+ assert.equal(value('desfechos','Cumprimentos com providência pendente'),0);
+ assert.match(section('desfechos').note,/registro estruturado/i);
+ const model=summarizeLexisSnapshots({report});
+ const csv=toLexisIntelligenceCsv(model,'mes',{sections:[section('merito'),section('desfechos')]});
+ assert.match(csv,/"Cumprimentos encerrados indicados";"4"/);
+ assert.doesNotMatch(csv,/Procedência identificada|Relatos de recebimento/);
+ const pdf=Buffer.from(buildExecutivePdf(model,{sections:[section('merito'),section('desfechos')]})).toString('ascii');
+ assert.ok(pdf.includes(Buffer.from('Cumprimentos encerrados indicados','latin1').toString('hex').toUpperCase()));
+ assert.ok(!pdf.includes(Buffer.from('Relatos de recebimento','latin1').toString('hex').toUpperCase()));
  assert.equal(value('retornos','Retornos vencidos'),0);
  assert.equal(value('retornos','Sem retorno há 30 dias ou mais'),4);
 });
@@ -104,4 +117,18 @@ test('company administrators get operational breakdowns with no reserved audit m
  assert.equal(work.metrics.find(m=>m.label==='Atividades fora do atendimento').value,4);
  assert.deepEqual(work.secondary.rows,[['Colaborador',4,2]]);
  assert.equal(buildReportSections({atividadesPeriodo:{total:10}}).find(s=>s.id==='trabalho').metrics.length,1);
+});
+
+test('available judicial and outcome metrics keep verified zeroes and omit missing keys',()=>{
+ const report={
+  merito:{oficial:{encerrados:2,procedentes:0,acordos:1,sem_classificacao:1,registros_auditados:1}},
+  desfechos:{registros_classificados:1,recebimento_relatado:0,outros_formais:1}
+ };
+ const sections=buildReportSections(report);
+ const judicial=sections.find(s=>s.id==='merito');
+ const outcomes=sections.find(s=>s.id==='desfechos');
+ assert.equal(judicial.metrics.find(m=>m.label==='Procedência identificada')?.value,0);
+ assert.equal(outcomes.metrics.find(m=>m.label==='Relatos de recebimento')?.value,0);
+ assert.ok(judicial.metrics.every(m=>m.value!==null));
+ assert.ok(outcomes.metrics.every(m=>m.value!==null));
 });
