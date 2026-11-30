@@ -45,7 +45,8 @@ test('paginação mantém os eventos recentes no início do relatório',async()=
 test('erro de leitura e limite de segurança não viram relatório parcial',async()=>{
  await assert.rejects(fetchLexisAttendanceRows(database([],{failure:'RLS recusou'}),COMPANY,BOUNDS),/RLS recusou/);
  const rows=Array.from({length:40},(_,index)=>({id:index+1}));
- await assert.rejects(fetchLexisAttendanceRows(database(rows),COMPANY,BOUNDS,{pageSize:20,maxRows:40}),/limite de segurança/);
+ assert.equal((await fetchLexisAttendanceRows(database(rows),COMPANY,BOUNDS,{pageSize:20,maxRows:40})).length,40);
+ await assert.rejects(fetchLexisAttendanceRows(database([...rows,{id:41}]),COMPANY,BOUNDS,{pageSize:20,maxRows:40}),/limite de segurança/);
 });
 
 test('telas de relatório usam o carregador paginado em vez de limit 2500',()=>{

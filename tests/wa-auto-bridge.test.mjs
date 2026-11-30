@@ -64,3 +64,12 @@ test('only the authenticated CRM identity is passed to WA.Auto routes',()=>{
  assert.match(read('app/whatsapp/page.jsx'),/key=\{session.user.id\}/);
  assert.match(read('components/wa-auto-inbox.jsx'),/connection\.account\?\.phone/);
 });
+
+test('send fails closed when the upstream response is ambiguous or rejects acceptance',async()=>{
+ const params={to:'5511999999999',message:'Olá',approved:true};
+ for(const body of [{ok:true,userScoped:true},{ok:true,userScoped:true,accepted:false,messageId:'x'},{userScoped:true,messageId:'x'}]){
+  await assert.rejects(waAutoOperation('send',uidA,params,env,async()=>({ok:true,status:200,text:async()=>JSON.stringify(body)}),'jwt'),/aceitação|confirmação/i);
+ }
+ const accepted=await waAutoOperation('send',uidA,params,env,async()=>success({accepted:true,messageId:'x'}),'jwt');
+ assert.equal(accepted.accepted,true);assert.equal(accepted.delivered,false);assert.equal(accepted.messageId,'x');
+});

@@ -5,7 +5,7 @@ import {Plus,Search,BriefcaseBusiness,BookOpen,Layers3,PlugZap,Send,Copy,ShieldC
 import SecuredWorkspace from '../../components/secured-workspace';
 import OpenCodeDevicePanel from '../../components/opencode-device-panel';
 import {OFFICE_AGENTS} from '../../lib/office-core.mjs';
-import {runBlackholeQwen,stopBlackholeQwen,getQwenCacheStatus} from '../../lib/blackhole-local-llm.mjs';
+import {runBlackholeQwen,stopBlackholeQwen,getQwenCacheStatus,checkBlackholeQwenSupport} from '../../lib/blackhole-local-llm.mjs';
 import {offlineBlackholeReply} from '../../lib/blackhole-chat.mjs';
 import {requestedOfficialQuery} from '../../lib/superagent-official-query.mjs';
 const ACTIONS=[
@@ -22,13 +22,13 @@ function Console({db,session}){
  const [tab,setTab]=useState('nova'),[expanded,setExpanded]=useState(false);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[search,setSearch]=useState('');
  const [engine,setEngine]=useState('evidencias');
- const running=useRef(false);
+ const running=useRef(false),engineSelection=useRef(0);
  const [externalAiConsent,setExternalAiConsent]=useState(false);
  const [allowEngineFallback,setAllowEngineFallback]=useState(false);
  const [preferredMotor,setPreferredMotor]=useState('auto');
  const [modelProgress,setModelProgress]=useState('');
  const [cacheInfo,setCacheInfo]=useState(null);
- useEffect(()=>()=>stopBlackholeQwen(),[]);
+ useEffect(()=>()=>{engineSelection.current++;stopBlackholeQwen()},[]);
  useEffect(()=>{
   let active=true;
   getQwenCacheStatus().then(result=>{if(active)setCacheInfo(result)}).catch(()=>{});
@@ -60,13 +60,22 @@ function Console({db,session}){
  ]);setTab('nova');setNotice('Conversa recuperada do histórico do CRM.')}
  function chooseAction(q){if(running.current)return;setPrompt(q);setTab('nova')}
  async function chooseEngine(next){
-  setEngine(next);
-  setNotice(next==='qwen'
-   ?'Qwen 0,5B local ativo, usando CPU/WebAssembly por padrão. O primeiro pedido carrega os pesos. Sem servidor ou WebGPU.'
-   :'');
+  if(running.current)return;
+  const selection=++engineSelection.current;
+  if(next!=='qwen'){setEngine(next);setNotice('');return}
+  setNotice('Verificando execução local por CPU/WebAssembly...');
+  try{
+   const support=await checkBlackholeQwenSupport({preferCpu:true});
+   if(selection!==engineSelection.current||running.current)return;
+   if(!support.ok){setEngine('evidencias');setNotice(support.reason+' Respostas rápidas disponíveis sem IA remota.');return}
+   setEngine('qwen');setNotice('Qwen local selecionado. Os pesos são carregados somente no primeiro pedido autorizado.');
+  }catch{
+   if(selection!==engineSelection.current||running.current)return;
+   setEngine('evidencias');setNotice('Não foi possível verificar o Qwen. Respostas rápidas disponíveis sem IA remota.');
+  }
  }
  async function ask(e){e?.preventDefault();const q=prompt.trim();if(!q||busy||running.current)return;
-  running.current=true;setBusy(true);setNotice('');setModelProgress('');
+  engineSelection.current++;running.current=true;setBusy(true);setNotice('');setModelProgress('');
   try{
    let payload;
    if(engine==='qwen'&&!requestedOfficialQuery(q)){
@@ -86,7 +95,7 @@ function Console({db,session}){
     const {data:{session:s}}=await db.auth.getSession();if(!s?.access_token)throw Error('Sessão expirada.');
     const response=await fetch('/api/superagente',{method:'POST',
      headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},
-     body:JSON.stringify({prompt:q,externalAiConsent:engine==='online'&&externalAiConsent,allowEngineFallback:engine==='online'&&allowEngineFallback,preferredMotor:engine==='online'?preferredMotor:'auto',messages:messages.slice(-8).map(x=>({role:x.role,content:x.content}))})});
+     body:JSON.stringify({prompt:q,externalAiConsent:engine==='online'&&externalAiConsent,allowEngineFallback:engine==='online'&&preferredMotor==='auto'&&allowEngineFallback,preferredMotor:engine==='online'?preferredMotor:'auto',messages:messages.slice(-8).map(x=>({role:x.role,content:x.content}))})});
     payload=await response.json();
    }
    if(!payload?.ok||typeof payload.reply!=='string')throw Error(payload?.error||'Não foi possível responder');
@@ -125,15 +134,15 @@ function Console({db,session}){
     {tab==='habilidades'&&<><h1>Habilidades e mini agentes</h1><p>Cada especialista encaminha seu pedido ao motor de análise verificável. Nenhuma ação é executada sem autorização.</p>
       <div className="office-agent-grid">{OFFICE_AGENTS.map(x=><button className="office-agent-card" type="button" key={x.id} onClick={()=>chooseAction('Analise a carteira como especialista de '+x.name+'. Objetivo: '+x.role+'. Aponte somente o que estiver comprovado nos registros disponíveis.')}>
        <strong>{x.name}</strong><p>{x.role}</p><small>{x.mode}</small></button>)}</div></>}
-    {tab==='modelos'&&<><h1>Motores de IA e LexisPredict</h1><p>Roteamento de motores somente com credenciais do servidor e autorização do operador. Colibri → MiniCPM → MiniMax → Claude → Groq → xAI → OpenRouter → Gemini. A análise jurídica determinística permanece local.</p><p>O mecanismo local rápido não baixa modelos. O Qwen utiliza CPU/WebAssembly por padrão e já está selecionado, sem WebGPU obrigatório. O primeiro uso carrega os pesos quantizados no navegador. A IA online só recebe mensagens após autorização explícita.</p>
-      <div className="office-ai-model-choice"><button type="button" onClick={()=>{setEngine('evidencias');setTab('nova')}} aria-pressed={engine==='evidencias'}><ShieldCheck size={18}/> Motor de evidências · imediato</button>
+    {tab==='modelos'&&<><h1>Motores de IA e LexisPredict</h1><p>Roteamento de motores somente com credenciais do servidor e autorização do operador. Colibri → MiniCPM → MiniMax → Claude → Groq → xAI → OpenRouter → Gemini. A análise jurídica determinística permanece local.</p><p>O mecanismo local rápido não baixa modelos. O Qwen é opcional e utiliza CPU/WebAssembly por padrão, sem WebGPU obrigatório. O primeiro uso carrega os pesos quantizados no navegador. A IA online só recebe mensagens após autorização explícita.</p>
+      <div className="office-ai-model-choice"><button type="button" onClick={()=>{chooseEngine('evidencias');setTab('nova')}} aria-pressed={engine==='evidencias'}><ShieldCheck size={18}/> Motor de evidências · imediato</button>
        <button type="button" onClick={()=>{chooseEngine('qwen');setTab('nova')}} aria-pressed={engine==='qwen'}><Bot size={18}/> Qwen 0,5B · CPU local grátis</button>
-       <button type="button" onClick={()=>{setEngine('online');setTab('nova')}} aria-pressed={engine==='online'}><Layers3 size={18}/> IA online gratuita · OpenRouter</button>
-       <p>O Qwen funciona pela CPU/WebAssembly e começa selecionado, sem cota diária de perguntas. Os pesos ficam no cache do navegador após o primeiro download e a CPU utiliza uma thread. Não use links temporários da Vercel: cada domínio tem um cache próprio.</p>
+       <button type="button" onClick={()=>{chooseEngine('online');setTab('nova')}} aria-pressed={engine==='online'}><Layers3 size={18}/> IA online gratuita · OpenRouter</button>
+       <p>O Qwen funciona pela CPU/WebAssembly quando selecionado, sem cota diária de perguntas. Os pesos ficam no cache do navegador após o primeiro download e a CPU utiliza uma thread. Não use links temporários da Vercel: cada domínio tem um cache próprio.</p>
        <p>Cache local: {cacheInfo?.complete?'Qwen disponível no disco.':
     cacheInfo?.preinstallChunks>0?'Qwen sendo preparado: '+cacheInfo.preinstallChunks+' de '+cacheInfo.preinstallTotalChunks+' partes salvas. Pode fechar o navegador e continuar depois.':
     cacheInfo?.cachedFiles>0?cacheInfo.cachedFiles+' arquivos pequenos já presentes; pesos em preparação antecipada.':
-    'o INFINITUM iniciará a preparação automática neste domínio fixo quando houver espaço suficiente.'} {' '}
+    'Preparação antecipada opcional: ative Preparar IA local para baixar neste domínio quando houver espaço suficiente.'} {' '}
         {cacheInfo?.persisted?'Armazenamento persistente autorizado.':'Armazenamento persistente depende das permissões do navegador.'}
         {' '}Use sempre <a href="https://agentinfinitum.vercel.app/superagente">agentinfinitum.vercel.app</a> para manter o mesmo cache.
        </p>
@@ -161,13 +170,13 @@ function Console({db,session}){
       <div className="office-ai-composer-foot"><span><ShieldCheck size={13}/> {engine==='qwen'?'Qwen 0,5B · CPU/WebAssembly':engine==='online'?'IA online · somente com autorização':'Motor de evidências gratuito'}</span><button type="submit" disabled={busy||!prompt.trim()||(engine==='online'&&!externalAiConsent&&!requestedOfficialQuery(prompt))}><Send size={15}/>{busy?'Analisando...':'Analisar'}</button></div>
     </form>
     <div className="blackhole-chat-models" role="group" aria-label="Selecionar o motor da conversa">
-      <button type="button" aria-pressed={engine==='evidencias'} onClick={()=>setEngine('evidencias')}>Respostas rápidas · sem IA generativa</button>
-      <button type="button" aria-pressed={engine==='online'} onClick={()=>setEngine('online')}>IA online · requer autorização</button>
+      <button type="button" aria-pressed={engine==='evidencias'} onClick={()=>chooseEngine('evidencias')}>Respostas rápidas · sem IA generativa</button>
+      <button type="button" aria-pressed={engine==='online'} onClick={()=>chooseEngine('online')}>IA online · requer autorização</button>
       <button type="button" aria-pressed={engine==='qwen'} onClick={()=>chooseEngine('qwen')}>Qwen 0.5B local</button>
     </div>
     {engine==='online'&&<label className="office-ai-consent"><input type="checkbox" checked={externalAiConsent} onChange={e=>setExternalAiConsent(e.target.checked)}/> Autorizo o envio desta conversa ao modelo online gratuito (pode haver limites e tratamento pelo provedor).</label>}
-    {engine==='online'&&externalAiConsent&&<label className="office-ai-consent"><input type="checkbox" checked={allowEngineFallback} onChange={e=>setAllowEngineFallback(e.target.checked)}/> Autorizo cascata LexisPredict/PredictLM: esta conversa poderá ser enviada a provedores remotos configurados, em sequência, se houver falha.</label>}
-     {engine==='online'&&externalAiConsent&&<label className="office-ai-consent office-motor-preference"><span>Motor preferido</span><select aria-label="Selecionar motor preferido" value={preferredMotor} onChange={e=>setPreferredMotor(e.target.value)}><option value="auto">Automático · Lexis + PredictLM</option><option value="predictlm">PredictLM · se configurado</option>{['colibri','minicpm','minimax','claude','groq','xai','openrouter','gemini'].map(id=><option value={id} key={id}>{id.toUpperCase()} · se configurado</option>)}</select></label>}
+    {engine==='online'&&externalAiConsent&&preferredMotor==='auto'&&<label className="office-ai-consent"><input type="checkbox" checked={allowEngineFallback} onChange={e=>setAllowEngineFallback(e.target.checked)}/> Autorizo cascata LexisPredict/PredictLM: esta conversa poderá ser enviada a provedores remotos configurados, em sequência, se houver falha.</label>}
+     {engine==='online'&&externalAiConsent&&<label className="office-ai-consent office-motor-preference"><span>Motor preferido</span><select aria-label="Selecionar motor preferido" value={preferredMotor} onChange={e=>{setPreferredMotor(e.target.value);setAllowEngineFallback(false)}}><option value="auto">Automático · Lexis + PredictLM</option><option value="predictlm">PredictLM · se configurado</option>{['colibri','minicpm','minimax','claude','groq','xai','openrouter','gemini'].map(id=><option value={id} key={id}>{id.toUpperCase()} · se configurado</option>)}</select></label>}
     {engine==='qwen'&&<p className="office-ai-disclaimer">Qwen local por CPU/WebAssembly selecionado; o modelo é carregado quando você envia a primeira solicitação. Não depende de WebGPU nem servidor pago. Sem limite diário artificial de perguntas.</p>}
     {modelProgress&&<p className="office-ai-progress" role="status">{modelProgress}</p>}
     <p className="office-ai-disclaimer">Para consultar, escreva "Consulte DJEN do processo" e o CNJ de 20 dígitos. A busca usa as fontes oficiais com acesso autorizado ao processo, mesmo quando o motor de IA está selecionado. Os resultados do DataJud não são publicações DJEN.</p>

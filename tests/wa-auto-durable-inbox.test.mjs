@@ -13,6 +13,7 @@ test('backend sync catches messages received on the phone while CRM tab was clos
 test('outbound messages are persisted after real acceptance, never labelled delivered before an ack',()=>{
  const ui=read('components/wa-auto-inbox.jsx');assert.match(ui,/if\(jid&&r\.messageId\)/);
  assert.match(ui,/ack:0/);
+ assert.match(ui,/if\(r\.accepted!==true\)throw Error/);
  assert.match(ui,/Entrega e leitura dependem da confirmação/);
 });
 test('session isolation: archive uses authenticated user ID and no service secret in browser',()=>{

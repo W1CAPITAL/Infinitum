@@ -2,7 +2,7 @@
 import {createContext,useContext,useEffect,useMemo,useState} from 'react';
 import {getClient} from '../lib/supabase-client';
 import {useCrmAccess} from '../lib/use-crm-access';
-import {withAuthDeadline} from '../lib/auth-deadline.mjs';
+import {observeWorkspaceAuth} from '../lib/auth-deadline.mjs';
 import {subscribeKillaRealtime} from '../lib/killa-realtime.mjs';
 
 const WorkspaceContext=createContext(null);
@@ -19,27 +19,10 @@ export function WorkspaceSessionProvider({children}){
  const [realtimeVersion,setRealtimeVersion]=useState(0);
  useEffect(()=>{
   if(!db){setState({session:null,loading:false,authFault:''});return}
-  let alive=true,subscription=null,eventVersion=0;
-  const {data:sub}=db.auth.onAuthStateChange((event,s)=>{
-   if(!alive)return;
-   eventVersion++;
-   setState({session:s||null,loading:false,authFault:''});
-   if(event==='PASSWORD_RECOVERY'){try{window.sessionStorage.setItem('blackhole-password-recovery','1')}catch{}}
+  return observeWorkspaceAuth(db.auth,{
+   onState:setState,
+   onPasswordRecovery:()=>{try{window.sessionStorage.setItem('blackhole-password-recovery','1')}catch{}}
   });
-  subscription=sub.subscription;
-  async function initialize(){
-   const version=eventVersion;
-   try{
-    const {data,error}=await withAuthDeadline(db.auth.getSession(),9000);
-    if(!alive||eventVersion!==version)return;
-    if(error)throw error;
-    setState({session:data?.session||null,loading:false,authFault:''});
-   }catch(e){
-    if(alive&&eventVersion===version)setState(old=>({...old,loading:false,authFault:e?.message||'A sessão não respondeu dentro do prazo.'}));
-   }
-  }
-  initialize();
-  return()=>{alive=false;subscription?.unsubscribe()};
  },[db]);
  useEffect(()=>{
   const ownerId=state.session?.user?.id;

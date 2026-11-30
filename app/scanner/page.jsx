@@ -145,7 +145,9 @@ function Scanner({db,session}){
    <div className="inf-stat"><label>CNJs disponíveis</label><strong>{portfolioReady?cases.length:'—'}</strong></div>
    <div className="inf-stat"><label>Processos no histórico recente</label><strong>{historyReady?perNumber.size:'—'}</strong></div>
    <div className="inf-stat"><label>Examinados nesta sessão</label><strong>{checkedSession.size}</strong></div>
-   <div className="inf-stat"><label>Execuções automáticas · histórico recente</label><strong>{historyReady?history.filter(x=>x.trigger_mode==='scheduled').length:'—'}</strong></div>
+   <div className="inf-stat"><label>Execuções automáticas do servidor</label><strong>{historyReady?history.filter(x=>x.trigger_mode==='scheduled').length:'—'}</strong></div>
+   <div className="inf-stat"><label>Execuções com aba aberta</label><strong>{historyReady?history.filter(x=>x.trigger_mode==='foreground').length:'—'}</strong></div>
+   <div className="inf-stat"><label>Execuções manuais</label><strong>{historyReady?history.filter(x=>x.trigger_mode==='manual').length:'—'}</strong></div>
    <div className="inf-stat"><label>Restantes nesta execução</label><strong>{Math.max(0,progress.total-progress.done)}</strong></div>
   </div>
   <div className="inf-scanner-desk"><section className="inf-panel inf-scanner-control"><h2><ScanSearch size={17}/> Varredura de carteira</h2>
@@ -196,7 +198,7 @@ function Scanner({db,session}){
    <button className="inf-btn" onClick={read} disabled={busy}>Atualizar registros</button></div>
    {!history.length?<div className="inf-empty">Não há varreduras registradas. Escolha Verificar lote para consultar os primeiros CNJs.</div>:
    <div className="office-records">{history.slice(0,70).map(r=><article key={r.id} className="office-record">
-    <div className="office-action-row"><strong>{r.process_number}</strong><small>{fmtDate(r.checked_at)} · {r.trigger_mode==='scheduled'?'Agendado pelo servidor':r.trigger_mode==='foreground'?'Enquanto aba aberta':'Manual'}</small></div>
+    <div className="office-action-row"><strong>{r.process_number}</strong><small>{fmtDate(r.checked_at)} · {r.trigger_mode==='scheduled'?'Agendado pelo servidor':r.trigger_mode==='foreground'?'Enquanto aba aberta':r.trigger_mode==='manual'?'Manual':'Modo não identificado'}</small></div>
     <p>DataJud: {label[r.source_status?.datajud?.status]||'—'} · DJEN: {label[r.source_status?.djen?.status]||'—'}</p>
     <div className="office-action-row">
      {(r.review?.hearings||[]).slice(0,2).map((h,i)=><span className="inf-badge" key={'h'+i}><CalendarDays size={12}/> {h.date} {h.time||''} · a confirmar</span>)}

@@ -122,3 +122,18 @@ test('supervisão expõe auditorias e tarefas por responsável sem somar como at
  assert.equal(summarizeLexisSnapshots({supervision:sampleSupervision}).analysis,null);
  assert.match(toLexisIntelligenceCsv(result,'mes'),/"Processos analisados";"20"/);
 });
+
+test('Supervisão: perfil explicitamente não autorizado não dispara RPC protegida',async()=>{
+ const calls=[];
+ const client=db({profiles:[{...profile,cargo:'Administrador',role:'operador'}],calls});
+ await assert.rejects(loadLexisIntelligence(client,userId,{area:'supervision'}),/Supervisor ou Superadmin/i);
+ assert.equal(calls.length,0);
+});
+test('Supervisão: se o banco negar a supervisão, não dispara a consulta secundária',async()=>{
+ const calls=[];
+ const client=db({profiles:[{...profile,cargo:'Supervisor',role:'operador'}],calls,results:{
+  lexis_desktop_supervisao_snapshot:{data:null,error:{code:'42501',message:'permission denied'}}
+ }});
+ await assert.rejects(loadLexisIntelligence(client,userId,{area:'supervision'}),/permissão/i);
+ assert.deepEqual(calls.map(x=>x.name),['lexis_desktop_supervisao_snapshot']);
+});

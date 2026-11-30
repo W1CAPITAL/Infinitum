@@ -62,7 +62,8 @@ test('carteira jurídica: rejeita resposta que contenha linha de outra empresa',
 });
 test('carteira jurídica: não publica snapshot parcial se limite de registros for atingido',async()=>{
  const rows=Array.from({length:2},(_,i)=>({...base,id:i+1}));
- await assert.rejects(loadLexisProcessIntelligence(fakeDb({rows}),user,{pageSize:2,maxRows:2}),/limite.*segurança/i);
+ assert.equal((await loadLexisProcessIntelligence(fakeDb({rows}),user,{pageSize:2,maxRows:2})).cases.length,2);
+ await assert.rejects(loadLexisProcessIntelligence(fakeDb({rows:[...rows,{...base,id:3}]}),user,{pageSize:2,maxRows:2}),/limite.*segurança/i);
 });
 test('normalização: mescla campos de dados sem sobrescrever a fonte canônica',()=>{
  const row=normalizeLexisCase({...base,cliente:'Nome canônico',observacoes:'Registro direto',dados:{

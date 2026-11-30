@@ -4,7 +4,7 @@ import {requestedOfficialQuery,reportOfficialQuery} from '../../../lib/superagen
 import {officeAuth,safeOfficeError} from '../../../lib/office-server.mjs';
 import {buildSuperAgentReview,targetCNJ} from '../../../lib/superagent-core.mjs';
 import {formatProcessNumber} from '../../../lib/processos-oficiais.mjs';
-import {planRemoteEngines} from '../../../lib/infinitum-agent-policy.mjs';
+import {planRemoteEngines,parsePreferredMotor} from '../../../lib/infinitum-agent-policy.mjs';
 import {configuredLexisMotors,runLexisCascade} from '../../../lib/lexis-motor-cascade.mjs';
 import {predictLmConfig,runPredictLmChat} from '../../../lib/predictlm-gateway.mjs';
 import {qualityGate} from '../../../lib/lexis-predictlm-quality.mjs';
@@ -42,7 +42,8 @@ export async function POST(request){
   }
   const provider=configuredBlackholeProvider(process.env);
   const configured=configuredLexisMotors(process.env),predictlm=predictLmConfig(process.env);
-  const preferredMotor=['auto','colibri','minicpm','minimax','claude','groq','xai','openrouter','gemini','predictlm'].includes(body?.preferredMotor)?body.preferredMotor:'auto';
+  let preferredMotor;
+  try{preferredMotor=parsePreferredMotor(body?.preferredMotor)}catch(e){return json({ok:false,error:e.message},400)}
   const plan=planRemoteEngines({preferred:preferredMotor,motors:configured,predictlm:!!predictlm,defaultProvider:!!provider,consent:body?.externalAiConsent===true,fallback:body?.allowEngineFallback===true});
   if(plan.mode==='missing')return json({ok:false,error:'Motor '+preferredMotor+' não está configurado neste servidor.'},503);
   if(plan.mode!=='none'){

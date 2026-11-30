@@ -52,6 +52,17 @@ test('OpenBot and Grok-style bot behavior is grounded in real capabilities',()=>
 
 test('OpenBot never silently predownloads Qwen when opening the standalone messenger',()=>{
  const boot=load('components/qwen-preinstall-bootstrap.jsx');
- assert.match(boot,/pathname==='\/agentes\/chat'\|\|pathname==='\/openbot'/);
+ assert.match(boot,/if\(!canStartQwenPreinstall\(pathname,enabled\)\)return;/);
  assert.match(boot,/return;/);
+});
+
+test('Qwen preparation requires opt-in and is restricted to the two model workspaces',async()=>{
+ const {canStartQwenPreinstall}=await import('../lib/qwen-preinstall-policy.mjs');
+ for(const path of ['/','/openbot','/agentes/chat','/whatsapp','/relatorios','/processos']){
+  assert.equal(canStartQwenPreinstall(path,true),false);
+ }
+ for(const path of ['/agentes','/superagente']){
+  assert.equal(canStartQwenPreinstall(path,false),false);
+  assert.equal(canStartQwenPreinstall(path,true),true);
+ }
 });
