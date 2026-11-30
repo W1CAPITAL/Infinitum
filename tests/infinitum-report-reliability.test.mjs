@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildReportSections} from '../lib/infinitum-report-executive.mjs';
-import {summarizeLexisSnapshots,toLexisIntelligenceCsv} from '../lib/lexis-intelligence.mjs';
+import {buildReportSections,executiveSeries} from '../lib/infinitum-report-executive.mjs';
+import {loadLexisIntelligence,summarizeLexisSnapshots,toLexisIntelligenceCsv} from '../lib/lexis-intelligence.mjs';
 import {fetchCompanyRows} from '../lib/lexis-company-data.mjs';
 
 test('merit audit exposes unclassified closed cases without inventing outcomes',()=>{
@@ -35,4 +35,30 @@ test('temporary query failure retries the same offset; authorization failure nev
  const authDb={from(){return {select(){return this},eq(){return this},order(){return this},async range(){denied++;return{error:{code:'42501',message:'permission denied'}}}}}};
  await assert.rejects(fetchCompanyRows(authDb,'processos','id','company',{pageSize:4}),/permission denied/);
  assert.equal(denied,1);
+});
+
+test('report prefers separate attendance and closure counts without altering the legacy totals',()=>{
+ const report={historico:{eventos:878,processos:561,atendimentosEventos:832,atendimentosProcessos:547,encerramentosEventos:46,encerramentosProcessos:33,dias:[{ymd:'2026-11-30',atendimentos:11,processosAtendidos:9,eventosAtendimento:10,encerramentos:2}]}};
+ const summary=summarizeLexisSnapshots({report});
+ assert.equal(summary.headline.atendimentos,832);
+ assert.equal(summary.headline.processosAtendidos,547);
+ assert.equal(summary.headline.encerramentosEventos,46);
+ assert.equal(summary.headline.eventosAuditados,878);
+ assert.equal(summary.timeline[0].count,9);
+ const detail=buildReportSections(report).find(s=>s.id==='edicoes').metrics;
+ assert.equal(detail.find(m=>m.label==='Atendimentos registrados').value,832);
+ assert.equal(detail.find(m=>m.label==='Encerramentos manuais auditados').value,46);
+ assert.equal(executiveSeries(report.historico)[0].atendimentos,9);
+ assert.equal(executiveSeries(report.historico)[0].encerramentos,2);
+ assert.match(toLexisIntelligenceCsv(summary,'mes'),/"Encerramentos manuais auditados";"46"/);
+});
+test('authorized team metrics follow separately counted attendance events, not closure events',async()=>{
+ const profile={auth_user_id:'u1',empresa_id:'company',nome:'Pessoa',cargo:'Supervisor'};
+ const report={empresa_id:'company',historico:{atendimentosEventos:8,atendimentosProcessos:5,porUsuario:[{userId:'u1',atendimentosEventos:8,atendimentosProcessos:5}]},equipe:{pessoas:[{userId:'u1',nome:'Pessoa',atendimentos:{eventos:10,processos:7}},{userId:'u2',nome:'Outro',atendimentos:{eventos:2,processos:2}}]}};
+ const db={from(){return {select(){return this},eq(){return this},async limit(){return {data:[profile]}}}},async rpc(){return {data:report}}};
+ const result=await loadLexisIntelligence(db,'u1',{area:'report'});
+ assert.equal(result.report.equipe.pessoas[0].atendimentos.eventos,8);
+ assert.equal(result.report.equipe.pessoas[0].atendimentos.processos,5);
+ assert.equal(result.report.equipe.pessoas[1].atendimentos.eventos,0);
+ assert.equal(report.equipe.pessoas[0].atendimentos.eventos,10);
 });
