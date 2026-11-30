@@ -62,3 +62,14 @@ test('authorized team metrics follow separately counted attendance events, not c
  assert.equal(result.report.equipe.pessoas[1].atendimentos.eventos,0);
  assert.equal(report.equipe.pessoas[0].atendimentos.eventos,10);
 });
+
+test('company operational report exposes authorized team aggregates without granting supervision',()=>{
+ const report={escopo:{carteira:'empresa',historico:'empresa',atividades:'empresa',equipe:'resumo_empresa',supervisao:'restrita',trabalho:'restrito'},portfolio:{total:2741},atividadesRegistradas:{total:1770},atividadesPeriodo:{total:22},equipe:{pessoas:[{userId:'a',nome:'Pessoa A',carteira:{total:965},atividades:{registros:12}},{userId:'b',nome:'Pessoa B',carteira:{total:200},atividades:{registros:10}}]}};
+ const summary=summarizeLexisSnapshots({report});
+ assert.equal(summary.headline.total,2741);assert.equal(summary.headline.atividadesHistorico,1770);
+ assert.equal(summary.headline.atividadesPeriodo,22);assert.equal(summary.headline.atividades,null);
+ assert.equal(summary.scope.supervisao,'restrita');assert.equal(summary.scope.trabalho,'restrito');
+ assert.equal(summary.team.length,2);
+ assert.match(toLexisIntelligenceCsv(summary,'mes'),/"Atividades cadastradas no período";"22"/);
+ assert.match(toLexisIntelligenceCsv(summary,'mes'),/"Escopo das investigações internas";"restrito"/);
+});
