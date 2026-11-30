@@ -12,7 +12,7 @@ import {LEXIS_PERIODS,loadLexisIntelligence,summarizeLexisSnapshots,toLexisIntel
 const number=value=>value==null?'—':Number(value).toLocaleString('pt-BR');
 const day=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value.slice(8,10)+'/'+value.slice(5,7):value||'—';
 function Stat({icon:Icon,title,value,description,to,alert=false}){
- return <Link className={'lxd-stat'+(alert?' lxd-stat-danger':'')} href={to}>
+ return <Link prefetch={false} className={'lxd-stat'+(alert?' lxd-stat-danger':'')} href={to}>
   <span className="lxd-stat-icon"><Icon size={20}/></span>
   <span className="lxd-stat-name">{title}</span>
   <strong>{number(value)}</strong><small>{description}</small>
@@ -71,7 +71,7 @@ export default function LexisIntelligenceWorkspace({db,session,mode='report'}){
  const sections=useMemo(()=>buildReportSections(result?.report||{}),[result]);
  const exportCsv=()=>{
   if(!model)return;
-  const bytes=toLexisIntelligenceCsv(model,period);
+  const bytes=toLexisIntelligenceCsv(model,period,{sections,daily:executiveSeries(result?.report?.historico||{}),warnings:result?.warnings||[]});
   const url=URL.createObjectURL(new Blob([bytes],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='infinitum-'+mode+'-'+period+'.csv';a.click();URL.revokeObjectURL(url);
   setNotice('Relatório CSV gerado a partir dos dados consultados.');
@@ -79,7 +79,7 @@ export default function LexisIntelligenceWorkspace({db,session,mode='report'}){
  function exportPdf(){
   if(!model||waiting)return;
   try{
-   const bytes=buildExecutivePdf(model,{sections,daily:executiveSeries(result?.report?.historico||{}),period:LEXIS_PERIODS.find(p=>p.id===period)?.label||period,mode,warnings:result?.warnings||[]});
+   const bytes=buildExecutivePdf(model,{sections,daily:executiveSeries(result?.report?.historico||{}),period:LEXIS_PERIODS.find(p=>p.id===period)?.label||period,generated:(updated||new Date()).toISOString(),mode,warnings:result?.warnings||[]});
    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
    const a=document.createElement('a');a.href=url;a.download='INFINITUM-'+mode+'-'+period+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    setNotice('Arquivo PDF gerado com os dados consultados.');
@@ -100,7 +100,7 @@ export default function LexisIntelligenceWorkspace({db,session,mode='report'}){
    <button type="button" className="inf-btn" disabled={!model||waiting} onClick={exportCsv}><Download size={15}/> Exportar CSV</button>
    <button type="button" className="inf-btn primary" disabled={!model||waiting} onClick={exportPdf}><Download size={15}/> Baixar PDF</button>
   </div></header>
-  <nav className="lxi-links" aria-label="Áreas de gestão"><Link href="/supervisao" aria-current={mode==='supervision'?'page':undefined}><ShieldCheck size={15}/> Supervisão</Link><Link href="/relatorios" aria-current={mode==='report'?'page':undefined}><BarChart3 size={15}/> Relatórios</Link><Link href="/tarefas"><CalendarClock size={15}/> Tarefas</Link><Link href="/vencidos"><AlertTriangle size={15}/> Vencidos</Link></nav>
+  <nav className="lxi-links" aria-label="Áreas de gestão"><Link prefetch={false} href="/supervisao" aria-current={mode==='supervision'?'page':undefined}><ShieldCheck size={15}/> Supervisão</Link><Link prefetch={false} href="/relatorios" aria-current={mode==='report'?'page':undefined}><BarChart3 size={15}/> Relatórios</Link><Link prefetch={false} href="/tarefas"><CalendarClock size={15}/> Tarefas</Link><Link prefetch={false} href="/vencidos"><AlertTriangle size={15}/> Vencidos</Link></nav>
   {waiting&&<p className="lxd-message" role="status">Consultando os indicadores reais do período no Supabase...</p>}
   {!waiting&&state.error&&<div className="lxd-message danger" role="alert"><AlertTriangle size={18}/><span>Não foi possível consultar: {state.error}. Nenhum KPI foi substituído por estimativa.</span><button type="button" className="inf-btn" onClick={()=>setVersion(x=>x+1)}>Tentar novamente</button></div>}
   {result?.warnings?.length>0&&<p role="alert" className="lxd-message">Algumas fontes não responderam: {result.warnings.join(' · ')}. Os respectivos indicadores permanecem indisponíveis.</p>}
@@ -144,7 +144,7 @@ export default function LexisIntelligenceWorkspace({db,session,mode='report'}){
    {(mode==='report'||superView==='team')&&result?.report?.equipe?.pessoas&&<section id="equipe" className="lxi-team report-completo-shell" aria-label="Produtividade por colaborador">
     <TeamReport data={result.report.equipe} currentUserId={session.user.id}/>
    </section>}
-   {(mode==='report'||superView==='team')&&!result?.report?.equipe?.pessoas&&<p className="lxd-message">Detalhamento por colaborador indisponível para esta consulta ou perfil.</p>}
+   {(mode==='report'||superView==='team')&&!result?.report?.equipe?.pessoas&&<p id="equipe" className="lxd-message">{model.scope?.equipe==='restrita'?'O detalhamento de equipe exige acesso Supervisor ou Superadmin.':'Detalhamento por colaborador não retornado pela consulta.'}</p>}
    <footer className="lxi-footnote"><ShieldCheck size={15}/> Indicadores consultados sob o acesso autenticado da empresa. Sem resultados presumidos. O histórico por período não deve ser confundido com o tamanho atual da carteira. {model.source.consultadoEm&&<span>Consulta: {new Date(model.source.consultadoEm).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</span>}</footer>
   </>}
  </main>;
