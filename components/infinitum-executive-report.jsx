@@ -39,7 +39,7 @@ function DataTable({columns,rows,empty='Nenhum detalhamento disponível nesta co
  return <div className="ixr-table-wrap"><table><thead><tr>{columns.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{fmt(v)}</td>)}</tr>)}</tbody></table></div>;
 }
 function Details({sections}){
- return <div className="ixr-details">{sections.map(section=><Panel key={section.id} id={'ixr-'+section.id} title={section.title} subtitle={section.subtitle}><div className="ixr-detail-grid">{section.metrics.map(m=><Metric key={m.label} label={m.label} value={m.value}/>)}</div>{section.columns&&<DataTable columns={section.columns} rows={section.rows}/>} {section.secondary&&<><h3>Trabalho por colaborador</h3><DataTable {...section.secondary}/></>}<p className="ixr-note">{section.note}</p></Panel>)}</div>;
+ return <div className="ixr-details">{sections.map(section=><Panel key={section.id} id={'ixr-'+section.id} title={section.title} subtitle={section.subtitle}>{section.metrics.length>0&&<div className="ixr-detail-grid">{section.metrics.map(m=><Metric key={m.label} label={m.label} value={m.value}/>)}</div>}{section.columns&&<DataTable columns={section.columns} rows={section.rows}/>} {section.secondary&&<><h3>Trabalho por colaborador</h3><DataTable {...section.secondary}/></>}<p className="ixr-note">{section.note}</p></Panel>)}</div>;
 }
 export default function InfinitumExecutiveReport({report,model,sections,periodLabel}){
  const [tab,setTab]=useState('overview'),[metric,setMetric]=useState('carteira'),[person,setPerson]=useState('todos'),[expanded,setExpanded]=useState(false),[question,setQuestion]=useState(''),[asked,setAsked]=useState('');
@@ -49,7 +49,7 @@ export default function InfinitumExecutiveReport({report,model,sections,periodLa
  const readMetric=p=>metric==='carteira'?p.carteira?.total:metric==='atendimentos'?p.atendimentos?.eventos:p.atividades?.registrosTotal;
  const people=useMemo(()=>[...model.team].sort((a,b)=>(Number(readMetric(b))||0)-(Number(readMetric(a))||0)),[model.team,metric]);
  const visible=people.filter(p=>(person==='todos'||p.userId===person)&&(!teamQuery.trim()||[p.nome,p.cargo].some(v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(teamQuery.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()))));
- const visibleSections=sections.filter(s=>!detailQuery.trim()||[s.title,s.subtitle,...s.metrics.map(m=>m.label)].some(v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(detailQuery.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim())));
+ const visibleSections=sections.filter(s=>!detailQuery.trim()||[s.title,s.subtitle,s.note,...s.metrics.map(m=>m.label)].some(v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(detailQuery.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim())));
  const ranked=expanded?visible:visible.slice(0,6),max=Math.max(1,...visible.map(p=>Number(readMetric(p))||0));
  const longReturn=report?.retorno?.semRetornoLongo,merit=report?.merito?.oficial?.sem_classificacao;
  const scope=model.scope||{},portfolioLabel=scope.carteira==='individual'?'Carteira individual':scope.carteira==='empresa'?'Carteira da empresa':'Carteira disponível';

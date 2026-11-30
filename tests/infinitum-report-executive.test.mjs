@@ -4,14 +4,14 @@ import {buildReportSections,executiveSeries,reportDistribution,answerReportQuest
 test('report uses distinct actual Lexis snapshots, preserves zero vs unavailable',()=>{
  const snapshot={portfolio:{total:20,ativos:9,encerrados:10},merito:{oficial:{procedentes:2,improcedentes:0}},retorno:{semRetornoLongo:4,nuncaRegistrado:1},encerramentos:{processosManuais:5,testesAdministrativos:2},trabalho:{registros:8,processosDistintos:7,porCategoria:[{categoria:'auditoria',registros:4,processos:3}]}};
  const sections=buildReportSections(snapshot);
- const lookup=(id,label)=>sections.find(x=>x.id===id).metrics.find(x=>x.label===label).value;
+ const lookup=(id,label)=>sections.find(x=>x.id===id).metrics.find(x=>x.label===label)?.value;
  assert.equal(lookup('merito','Procedência identificada'),2);
  assert.equal(lookup('merito','Improcedência identificada'),0);
- assert.equal(lookup('merito','Procedência parcial identificada'),null);
+ assert.equal(lookup('merito','Procedência parcial identificada'),undefined);
  assert.equal(lookup('retornos','Sem retorno há 30 dias ou mais'),4);
  assert.equal(lookup('encerramentos','Processos encerrados manualmente'),5);
  assert.equal(lookup('trabalho','Registros de trabalho interno'),8);
- assert.equal(buildReportSections({})[0].metrics[0].value,null);
+ assert.deepEqual(buildReportSections({})[0].metrics,[]);
 });
 test('daily closure series is unavailable without matching authorized history',()=>{
  const history={dias:[{ymd:'2026-11-23',atendimentos:3},{ymd:'2026-11-24',atendimentos:0}],porUsuarioDia:[{ymd:'2026-11-23',encerramentos:2},{ymd:'2026-11-23',encerramentos:1}]};
