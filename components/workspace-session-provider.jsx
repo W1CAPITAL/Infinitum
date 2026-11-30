@@ -20,13 +20,7 @@ export function WorkspaceSessionProvider({children}){
  useEffect(()=>{
   if(!db){setState({session:null,loading:false,authFault:''});return}
   let alive=true,subscription=null,eventVersion=0;
-  const {data:sub}=db.auth.onAuthStateChange((event,s)=>{
-   if(!alive)return;
-   eventVersion++;
-   setState({session:s||null,loading:false,authFault:''});
-   if(event==='PASSWORD_RECOVERY'){try{window.sessionStorage.setItem('blackhole-password-recovery','1')}catch{}}
-  });
-  subscription=sub.subscription;
+  // Start the session read before subscribing; later auth events always win.
   async function initialize(){
    const version=eventVersion;
    try{
@@ -39,6 +33,13 @@ export function WorkspaceSessionProvider({children}){
    }
   }
   initialize();
+  const {data:sub}=db.auth.onAuthStateChange((event,s)=>{
+   if(!alive)return;
+   eventVersion++;
+   setState({session:s||null,loading:false,authFault:''});
+   if(event==='PASSWORD_RECOVERY'){try{window.sessionStorage.setItem('blackhole-password-recovery','1')}catch{}}
+  });
+  subscription=sub?.subscription;
   return()=>{alive=false;subscription?.unsubscribe()};
  },[db]);
  useEffect(()=>{

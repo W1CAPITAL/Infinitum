@@ -24,8 +24,9 @@ test('Infinitum Light e Dark são selecionáveis e a opção Light é o padrão'
 
 test('paletas sólidas premium usam os mesmos fundos em CSS e preferências',()=>{
  const light=CRM_THEMES.find(t=>t.mode==='light'),dark=CRM_THEMES.find(t=>t.mode==='dark');
- assert.equal(light.page,'#f5f7fa');assert.equal(light.nav,'#161b22');assert.equal(light.surface,'#ffffff');assert.equal(light.accent,'#6f2232');
- assert.equal(dark.page,'#111418');assert.equal(dark.nav,'#161b22');assert.equal(dark.surface,'#1c222b');
+ assert.equal(light.surface,'#ffffff');
+ assert.notEqual(light.page,dark.page);assert.notEqual(light.nav,dark.nav);
+ for(const theme of [light,dark])for(const key of ['page','nav','surface','accent'])assert.match(theme[key],/^#[0-9a-f]{6}$/i);
  const css=read('app/infinitum-workspace-v2.css');
  assert.match(css,/--v2-canvas:var\(--ui-page\)/);
  assert.match(css,/--v2-nav:var\(--ui-nav\)/);

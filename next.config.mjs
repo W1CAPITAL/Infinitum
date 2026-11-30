@@ -6,9 +6,9 @@ const nextConfig={
  async redirects(){
   return [
    {source:'/report',destination:'/relatorios',permanent:false},
-   {source:'/finalizados',destination:'/clientes',permanent:false},
+   {source:'/finalizados',destination:'/encerrados',permanent:false},
    {source:'/revisar',destination:'/clientes',permanent:false},
-   {source:'/minhas-atividades',destination:'/agentes',permanent:false},
+   {source:'/minhas-atividades',destination:'/atividades',permanent:false},
    {source:'/veredito',destination:'/processos',permanent:false}
   ];
  }
