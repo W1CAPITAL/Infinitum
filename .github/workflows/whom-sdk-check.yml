@@ -1,0 +1,42 @@
+name: Whom SDK compatibility
+
+on:
+  push:
+    branches: ['integration/whom-sdk-probe']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sdk-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Run isolated unit tests
+        working-directory: integrations/whom
+        run: python -m unittest -v test_probe
+      - name: Verify published wheel hash and install
+        run: |
+          python -m pip download --index-url https://pypi.org/simple --no-deps --only-binary=:all: --dest /tmp/whom-wheel whom-integration==1.0.3
+          echo 'ad390e957bb55f5e5efdb244bf5f4f6709fa2f833bbd0c4c7f7c26065a75cbc1  /tmp/whom-wheel/whom_integration-1.0.3-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --index-url https://pypi.org/simple '/tmp/whom-wheel/whom_integration-1.0.3-py3-none-any.whl[selenium]'
+      - name: Validate actual SDK interface without logging in
+        working-directory: integrations/whom
+        run: |
+          python - <<'PY'
+          from importlib.metadata import version
+          import inspect
+          from probe import load_sdk
+          assert version('whom-integration') == '1.0.3'
+          client, system, driver = load_sdk()
+          inspect.signature(client).bind(token='placeholder', extension_id='placeholder', base_url='https://cloud-dev.doc9.com.br')
+          assert callable(getattr(client, 'create_session', None))
+          print('SDK import and constructor contract verified; no authentication performed.')
+          PY
