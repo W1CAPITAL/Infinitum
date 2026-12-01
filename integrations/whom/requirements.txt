@@ -1,0 +1,1 @@
+whom-integration[selenium]==1.0.3
