@@ -26,7 +26,7 @@ jobs:
         run: |
           python -m pip download --index-url https://pypi.org/simple --no-deps --only-binary=:all: --dest /tmp/whom-wheel whom-integration==1.0.3
           echo 'ad390e957bb55f5e5efdb244bf5f4f6709fa2f833bbd0c4c7f7c26065a75cbc1  /tmp/whom-wheel/whom_integration-1.0.3-py3-none-any.whl' | sha256sum -c -
-          python -m pip install --index-url https://pypi.org/simple '/tmp/whom-wheel/whom_integration-1.0.3-py3-none-any.whl[selenium]'
+          python -m pip install --index-url https://pypi.org/simple '/tmp/whom-wheel/whom_integration-1.0.3-py3-none-any.whl[all]'
       - name: Validate actual SDK interface without logging in
         working-directory: integrations/whom
         run: |
