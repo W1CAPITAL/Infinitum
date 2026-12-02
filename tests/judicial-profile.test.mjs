@@ -41,3 +41,37 @@ test('internal observation remains labeled as CRM evidence and can mark document
  const p=judicialProfileFromProcess({protocolo_ref:'0017243-28.2026.8.16.0194',observacoes:'SOLICITAÇÃO DA DOCUMENTAÇÃO DA JG'});
  assert.equal(p.legalAid.value,'pendente');assert.equal(p.legalAid.source,'Cadastro/CRM');assert.equal(p.legalAid.basis,'indicio_textual');
 });
+
+test('reads the Hermes structured legal-aid finding attached to the same process',()=>{
+ const p=judicialProfileFromProcess({
+  protocolo_ref:'4010843-96.2026.8.26.0566',
+  hermesScans:[{checked_at:'2026-12-02T11:00:00Z',findings:{legalAid:{
+   value:'deferida',source:'DJEN',date:'2026-09-25',
+   excerpt:'Defiro os benefícios da justiça gratuita à parte autora.',
+   url:'https://court.example/doc'
+  }},events:[]}]
+ });
+ assert.equal(p.legalAid.value,'deferida');
+ assert.equal(p.legalAid.source,'DJEN');
+ assert.equal(p.legalAid.url,'https://court.example/doc');
+});
+test('reads historical legal-aid events collected by Hermes, not only the latest movement',()=>{
+ const p=judicialProfileFromProcess({
+  protocolo_ref:'5027885-74.2026.8.21.0019',
+  hermesScans:[{checked_at:'2026-12-02T11:00:00Z',findings:{legalAid:null},events:[
+   {source:'DJEN',date:'2026-11-10',text:'Intimação realizada no sistema eproc.'},
+   {source:'DJEN',date:'2026-10-22',text:'Defiro o pedido de AJG. Os requisitos para a concessão da tutela de urgência não se encontram presentes.'}
+  ]}]
+ });
+ assert.equal(p.legalAid.value,'deferida');
+ assert.equal(p.legalAid.date,'2026-10-22');
+});
+test('recognizes common court wording for grant and denial of legal aid',()=>{
+ assert.equal(buildJudicialProfile([event('Defiro os benefícios da justiça gratuita à parte autora.')]).legalAid.value,'deferida');
+ assert.equal(buildJudicialProfile([event('Concedo, por ora, à parte autora o benefício da gratuidade da justiça.')]).legalAid.value,'deferida');
+ assert.equal(buildJudicialProfile([event('Indeferida a concessão dos benefícios da Justiça Gratuita.')]).legalAid.value,'indeferida');
+ assert.equal(buildJudicialProfile([event('INDEFIRO o pedido de concessão da Justiça Gratuita.')]).legalAid.value,'indeferida');
+});
+test('decodes HTML entities before classifying legal-aid decisions',()=>{
+ assert.equal(buildJudicialProfile([event('Defiro os benefícios da Justi&ccedil;a Gratuita.')]).legalAid.value,'deferida');
+});
