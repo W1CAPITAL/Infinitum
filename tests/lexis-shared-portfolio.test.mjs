@@ -87,3 +87,31 @@ test('cadastro usa empresa e autor autenticados, não inventa andamento, recusa 
  await assert.rejects(createPortfolioProcess(db,{profile,userId:'auth',values,existingRows:[{process_number:'0000001-00.2026.8.26.0100'}]}),/já cadastr/i);
  assert.equal(writes.length,1);
 });
+
+test('recupera nome do cliente e justiça gratuita do JSON armazenado sem perder prioridade da coluna',()=>{
+ const row={id:4,empresa_id:'e',cliente:null,protocolo_ref:'4000800-46.2026.8.26.0390',dados:{cliente:'MATHEUS DANTAS CAVALCANTE',wa_djen_evidence:JSON.stringify({cnj:'40008004620268260390',origin:'official-djen',eventAt:'2026-11-11',checkedAt:'2026-11-12T18:42:30Z',text:'SENTENÇA. JULGO IMPROCEDENTES os pedidos. Fica suspensa a exigibilidade por ser beneficiário da assistência judiciária gratuita concedida nos autos.'})}};
+ const p=mapLexisProcess(row);
+ assert.equal(p.client_name,'MATHEUS DANTAS CAVALCANTE');
+ assert.equal(p.judicialProfile.legalAid.value,'deferida');
+ assert.equal(p.judicialProfile.legalAid.source,'DJEN');
+ assert.equal(p.judicialProfile.verdict.value,'improcedente');
+});
+test('não transforma solicitação de documentos de JG em concessão',()=>{
+ const p=mapLexisProcess({protocolo_ref:'0017243-28.2026.8.16.0194',dados:{cliente:'LUIZ HENRIQUE',observacao:'SOLICITAÇÃO DA DOCUMENTAÇÃO DA JG'}});
+ assert.equal(p.judicialProfile.legalAid.value,'pendente');
+});
+
+import {attachHermesJudicialEvidence} from '../lib/lexis-shared-portfolio.mjs';
+test('joins Hermes legal-aid evidence to the correct process id and checks CNJ',()=>{
+ const processes=[
+  {id:10,protocolo_ref:'4010843-96.2026.8.26.0566'},
+  {id:11,protocolo_ref:'5027885-74.2026.8.21.0019'}
+ ];
+ const evidence=[
+  {processo_id:10,process_number:'4010843-96.2026.8.26.0566',checked_at:'2026-12-02',legal_aid:{value:'deferida'},events:[]},
+  {processo_id:11,process_number:'9999999-99.2026.8.21.0019',checked_at:'2026-12-02',legal_aid:{value:'indeferida'},events:[]}
+ ];
+ const rows=attachHermesJudicialEvidence(processes,evidence);
+ assert.equal(rows[0].hermesScans.length,1);
+ assert.equal(rows[1].hermesScans.length,0);
+});

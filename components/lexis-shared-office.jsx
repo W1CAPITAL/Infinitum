@@ -4,8 +4,8 @@ import {withAuthDeadline} from '../lib/auth-deadline.mjs';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {Activity,Archive,BarChart3,CalendarDays,CheckCircle2,ChevronLeft,ChevronRight,ClipboardList,Download,Edit3,FileText,Gavel,History,Plus,Printer,RefreshCw,Search,ShieldCheck,Users} from 'lucide-react';
-import {mapLexisProcess,resolveCompanyAccess,portfolioUpdate,PROCESS_FIELDS,normalizedCnj,validDay,dailyAttendanceSummary,filterPortfolioRows,createPortfolioProcess} from '../lib/lexis-shared-portfolio.mjs';
-import {fetchCompanyRows} from '../lib/lexis-company-data.mjs';
+import {mapLexisProcess,attachHermesJudicialEvidence,resolveCompanyAccess,portfolioUpdate,PROCESS_FIELDS,normalizedCnj,validDay,dailyAttendanceSummary,filterPortfolioRows,createPortfolioProcess} from '../lib/lexis-shared-portfolio.mjs';
+import {fetchCompanyRows,fetchHermesJudicialEvidence} from '../lib/lexis-company-data.mjs';
 import ProgressiveListEnd from './progressive-list-end';
 import {readConsultationResponse} from '../lib/judicial-response-client.mjs';
 import {consultHistoricalCase,mergeHistoricalContinuation} from '../lib/judicial-history-client.mjs';
@@ -165,8 +165,15 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
    // Carrega a carteira inteira em páginas estáveis do banco. A paginação visual é local:
    // pesquisar, filtrar e trocar de página não dispara novas consultas nem oculta registros.
    const data=await fetchCompanyRows(db,'processos',PROCESS_FIELDS,profile.empresa_id,{pageSize:500,maxRows:20000});
+   let evidence=[];
+   try{
+    evidence=await fetchHermesJudicialEvidence(db,profile.empresa_id,{pageSize:500,maxRows:12000});
+   }catch(e){
+    setNotice('Carteira carregada, mas a leitura das evidências jurídicas do Hermes falhou: '+e.message);
+   }
+   const enriched=attachHermesJudicialEvidence(data,evidence);
    // Ordena por atualização quando há data; empates preservam a ordem estável por ID do fetch.
-   const mapped=data.map(mapLexisProcess).sort((a,b)=>
+   const mapped=enriched.map(mapLexisProcess).sort((a,b)=>
     String(b.updated_at||'').localeCompare(String(a.updated_at||''))
    );
    setRows(mapped);setPage(0);setPortfolioReady(true);
@@ -449,7 +456,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
    <div className="inf-portfolio-table" role="region" aria-label="Carteira de processos" tabIndex={0}>
     <table><thead><tr><th scope="col">Cliente / Processo</th><th scope="col">Situação</th><th scope="col">Responsável</th><th scope="col">Próximo retorno</th><th scope="col">Ações</th></tr></thead><tbody>
     {visibleRows.map(p=><tr className="lx-process-record" key={p.id}>
-      <td data-label="Cliente / Processo"><div className="inf-portfolio-person"><strong>{p.client_name||'Cliente não identificado'}</strong><small>{p.process_number||'Sem número CNJ'}</small><small>{[p.tribunal,p.advogado].filter(Boolean).join(' · ')||'Tribunal e advogado não informados'}</small><small>{[p.phone,p.email].filter(Boolean).join(' · ')}</small></div></td>
+      <td data-label="Cliente / Processo"><div className="inf-portfolio-person"><strong>{p.client_name||'Cliente não identificado · conferir cadastro'}</strong><small>{p.process_number||'Sem número CNJ'}</small><small>{[p.tribunal,p.advogado].filter(Boolean).join(' · ')||'Tribunal e advogado não informados'}</small><small>{[p.phone,p.email].filter(Boolean).join(' · ')}</small></div></td>
       <td data-label="Situação"><span className={'lx-status lx-status--'+processStatus(p.status_detail).key}>{processStatus(p.status_detail).label}</span><small className="inf-portfolio-court">{p.court_status||'Sem andamento cadastrado'}</small><JudicialProfileFlags compact profile={p.judicialProfile}/></td>
       <td data-label="Responsável">{responsibleDisplay(p.last_responsible,team)}</td>
       <td data-label="Próximo retorno"><strong>{DATE_LABEL(p.next_attendance)}</strong><small className="inf-portfolio-court"><span className={'lx-status lx-status--'+classifyLexisReturn(p,todayBrazil()).status}>{classifyLexisReturn(p,todayBrazil()).label}</span></small><small className="inf-portfolio-court">Último: {DATE_LABEL(p.last_attendance)}</small>{p.next_deadline&&<small className="inf-portfolio-court">Prazo cadastrado (não verificado): {DATE_LABEL(p.next_deadline)}</small>}</td>

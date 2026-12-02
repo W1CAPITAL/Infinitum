@@ -47,8 +47,12 @@ function mockDatabase(){
     }
    };return q;
   },
-  async rpc(name,values){calls.push({name,values});return rejectAttendance?{error:{message:'Atendimento bloqueado no teste'}}:
-   {data:{ok:true,responsavel:user.nome,ultimo_atendimento:'2026-11-13',proximo_atendimento:values.p_proximo_retorno}}}
+  rpc(name,values){
+   calls.push({name,values});
+   if(name==='get_hermes_judicial_evidence')return {range:async()=>({data:[],error:null})};
+   return Promise.resolve(rejectAttendance?{error:{message:'Atendimento bloqueado no teste'}}:
+    {data:{ok:true,responsavel:user.nome,ultimo_atendimento:'2026-11-13',proximo_atendimento:values.p_proximo_retorno}});
+  }
  };
 }
 
@@ -113,9 +117,10 @@ test('portfolio actions open immediately, save the correct record and retain fai
   db.failAttendance(false);
   await submit(dialog().querySelector('form'));
   assert.equal(dialog(),null);
-  assert.equal(db.calls.at(-1).name,'infinitum_registrar_atendimento');
-  assert.equal(db.calls.at(-1).values.p_processo_id,1);
-  assert.equal(db.calls.at(-1).values.p_descricao,'Atendimento de teste realizado');
+  const attendanceCall=[...db.calls].reverse().find(call=>call.name==='infinitum_registrar_atendimento');
+  assert.ok(attendanceCall,'the attendance RPC was called even though the subsequent portfolio refresh also reads Hermes');
+  assert.equal(attendanceCall.values.p_processo_id,1);
+  assert.equal(attendanceCall.values.p_descricao,'Atendimento de teste realizado');
   // A late history response from record 1 cannot appear in record 2's dialog.
   const second=document.querySelectorAll('.lx-process-record')[1];
   await click(button('Registrar atendimento',second));
