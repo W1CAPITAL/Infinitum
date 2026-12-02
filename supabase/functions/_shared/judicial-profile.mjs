@@ -15,18 +15,19 @@ const labels={deferida:'Concedida',mantida:'Mantida',indeferida:'Negada',revogad
 export const judicialFindingLabel=value=>labels[value]||'Não identificado';
 function finding(value,e,excerpt,extra={}){return {value,source:source(e.source),date:day(e.date),checkedAt:e.checked_at||e.checkedAt||null,excerpt:plain(excerpt).slice(0,440),basis:e.basis||'indicio_textual',...extra};}
 function classifyAid(t){
- if(/\\b(?:indefiro|indeferi|nego|neguei)\\b.{0,120}\\b(?:pedido.{0,45}(?:concessao|deferimento).{0,30})?(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b/.test(t)||/\\b(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b.{0,100}\\b(?:indeferid[ao]|negad[ao]|revogad[ao])\\b/.test(t))return /\\brevogad[ao]\\b/.test(t)?'revogada':'indeferida';
- if(/\\b(?:defiro|concedo|deferi)\\b.{0,100}\\b(?:pedido.{0,30})?(?:concessao.{0,20})?(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b/.test(t)||/\\b(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b.{0,100}\\b(?:deferid[ao]|concedid[ao])\\b/.test(t))return 'deferida';
- if(/\\b(?:mantenho|mantida|mantido|preservada|preservado)\\b.{0,100}\\b(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b/.test(t)||/\\b(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b.{0,100}\\b(?:mantid[ao]|preservad[ao])\\b/.test(t))return 'mantida';
- if(/\b(?:nao|sem)\s+(?:ha |havera |houve )?(?:que se falar em |motivo para |necessidade de )?(?:revogacao|revogar)/.test(t)||/\b(?:rejeito|afasto|nego|indefiro)\s+(?:a |o )?(?:impugnacao|pedido de revogacao)\b/.test(t))return new RegExp(aid).test(t)?'mantida':null;
- if(/\\b(?:requer|solicita|solicitacao|aguardando|documentacao|juntar documentos|comprovar hipossuficiencia)\\b/.test(t)&&!/(?:indefiro|indeferi|nego|defiro|concedo|deferi|revogo|mantenho)/.test(t))return /\\b(?:justica gratuita|gratuidade da justica|assistencia judiciaria|\\bjg\\b)/.test(t)?'pendente':null;
- if(req.test(t)&&!action('defiro|concedo|indefiro|nego|revogo|mantenho').test(t))return null;
- if(action('revogo|revogam.se').test(t)||afterAid('revogad[ao]').test(t)||/\brevogacao (?:do beneficio )?(?:da |de )?(?:justica gratuita|gratuidade da justica)\s+(?:determinada|deferida)/.test(t))return 'revogada';
- if(action('indefiro|nego').test(t)||afterAid('indeferid[ao]|negad[ao]').test(t)||/\bindeferid[ao]\s+(?:o |a )?(?:pedido (?:de )?)?(?:justica gratuita|gratuidade da justica)/.test(t))return 'indeferida';
- if(action('defiro parcialmente|concedo parcialmente').test(t)||afterAid('parcialmente deferid[ao]|parcialmente concedid[ao]').test(t))return 'parcial';
- if(action('mantenho|mantenha.se').test(t)||afterAid('mantid[ao]').test(t)||new RegExp('beneficiari[oa] (?:da |de )'+aid).test(t)||new RegExp('gratuidade de que goza').test(t))return 'mantida';
- if(action('defiro|concedo').test(t)||afterAid('deferid[ao]|concedid[ao]').test(t)||/\b(?:deferid[ao]|concedid[ao])\s+(?:o |a )?(?:pedido (?:de )?)?(?:justica gratuita|gratuidade da justica)/.test(t))return 'deferida';
- if(/\b(?:intime.se|determino|devera)\b/.test(t)&&/\b(?:comprovar|comprove|documentos|hipossuficiencia)\b/.test(t)&&new RegExp(aid).test(t))return 'pendente';
+ const term='(?:justica gratuita|gratuidade da justica|assistencia judiciaria gratuita|gratuidade processual|\\bjg\\b)';
+ if(new RegExp('\\b(?:indefiro|indeferi|nego|neguei)\\b.{0,150}\\b(?:pedido.{0,55})?(?:concessao.{0,30})?'+term).test(t)||
+    new RegExp('\\b'+term+'.{0,100}\\b(?:indeferid[ao]|negad[ao])\\b').test(t))return 'indeferida';
+ if(new RegExp('\\b'+term+'.{0,100}\\brevogad[ao]\\b').test(t)||
+    new RegExp('\\b(?:revogo|revogar|revogacao)\\b.{0,120}\\b'+term).test(t))return 'revogada';
+ if(new RegExp('\\b(?:defiro|concedo|deferi)\\b.{0,120}\\b(?:pedido.{0,35})?(?:concessao.{0,25})?'+term).test(t)||
+    new RegExp('\\b'+term+'.{0,100}\\b(?:deferid[ao]|concedid[ao])\\b').test(t)||
+    new RegExp('\\bbeneficiari[oa] (?:da |de )'+term).test(t))return 'deferida';
+ if(new RegExp('\\b(?:mantenho|mantida|mantido|preservada|preservado)\\b.{0,100}\\b'+term).test(t)||
+    new RegExp('\\b'+term+'.{0,100}\\b(?:mantid[ao]|preservad[ao])\\b').test(t))return 'mantida';
+ if(new RegExp('\\b(?:solicita|solicitacao|requer|requerimento|aguardando|documentacao|juntar documentos|comprovar hipossuficiencia)\\b.{0,120}\\b'+term).test(t)||
+    new RegExp('\\b'+term+'.{0,100}\\b(?:solicitad[ao]|requerid[ao]|pendente)\\b').test(t))return 'pendente';
+ if(req.test(t)&&!/(?:indefiro|indeferi|nego|defiro|concedo|deferi|revogo|mantenho)/.test(t))return null;
  return null;
 }
 export function buildJudicialProfile(events=[]){
