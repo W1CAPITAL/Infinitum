@@ -1,4 +1,6 @@
 'use client';
+import JudicialProfileFlags from './judicial-profile-flags';
+import {buildJudicialProfile} from '../supabase/functions/_shared/judicial-profile.mjs';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {withAuthDeadline} from '../lib/auth-deadline.mjs';
@@ -44,6 +46,7 @@ export default function LexisJudicialDossier({db,session}){
  },[db,profile?.empresa_id,number]);
  useEffect(()=>{load()},[load]);
  const timeline=useMemo(()=>normalizeLexisJudicialTimeline({process:record||{},snapshots,live}),[record,snapshots,live]);
+ const legalProfile=useMemo(()=>buildJudicialProfile(normalizeLexisJudicialTimeline({process:record||{},snapshots:snapshots.filter(s=>s.payload?.demo!==true&&s.payload?.official!==false),live:live?.demo===true||live?.official===false?null:live})),[record,snapshots,live]);
  const onSubmit=e=>{e.preventDefault();const cnj=normalizeCaseNumber(draft);if(!cnj){setError('Informe um CNJ completo com 20 dígitos.');return}setNumber(cnj)};
  const consult=async()=>{
   if(consulting||!record?.id||!number)return;
@@ -110,6 +113,7 @@ export default function LexisJudicialDossier({db,session}){
     {(live.sourceErrors?.djen||live.sourceErrors?.datajud)&&<p className="inf-note">Limitações: {['djen','datajud'].map(x=>live.sourceErrors?.[x]?x.toUpperCase()+': '+live.sourceErrors[x]:'').filter(Boolean).join(' · ')}</p>}
    </div>}
   </section>
+  <JudicialProfileFlags profile={legalProfile}/>
   <section className="inf-panel"><div className="reference-panel-title"><History size={20}/><div><h2>Movimentações e publicações</h2>
    <p>{timeline.length} registro(s) com evidência; histórico da carteira, cache anterior e desta consulta.</p></div></div>
    {timeline.length===0?<p className="inf-note">Nenhum evento verificável disponível no cadastro e nas consultas acessíveis. Isso não significa que o processo não tenha movimentações.</p>:

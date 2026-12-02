@@ -1,3 +1,4 @@
+import {profilesFromSnapshots} from '../_shared/judicial-profile.mjs';
 import {officialDateIso,officialProcessDigits} from '../_shared/official-normalize.mjs';
 const COURTS={
  '8.01':'tjac','8.02':'tjal','8.03':'tjap','8.04':'tjam','8.05':'tjba','8.06':'tjce','8.07':'tjdft',
@@ -115,7 +116,7 @@ export function buildScheduledReview(snapshots,today){
   confirmedOfficialEvents?'Há registros oficiais recebidos; revisar as movimentações/publicações.':
   'As consultas foram concluídas sem eventos nesta janela. Isso não prova ausência de movimentação no tribunal.';
  return {hearings:hearings.slice(0,15),verdicts:verdicts.slice(0,15),enforcement:enforcement.slice(0,10),
-  fees:fees.slice(0,10),legalAid:legalAid.slice(0,10),costs:costs.slice(0,10),confirmedOfficialEvents,
+  fees:fees.slice(0,10),legalAid:legalAid.slice(0,10),costs:costs.slice(0,10),confirmedOfficialEvents,judicialProfiles:profilesFromSnapshots(rows),
   nextReturnDays,returnReason,requiresHumanReview:true,performedActions:[],
   disclaimer:'Triagem de registros oficiais públicos. Não substitui leitura do inteiro teor, não fixa prazo judicial, não altera cadastro nem envia mensagens.'};
 }

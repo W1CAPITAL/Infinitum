@@ -1,4 +1,5 @@
 'use client';
+import JudicialProfileFlags from './judicial-profile-flags';
 import {useCallback,useEffect,useState} from 'react';
 import Link from 'next/link';
 import {Bot,ScanSearch,RefreshCw,CalendarDays,AlertTriangle,CheckCircle2,ClipboardList} from 'lucide-react';
@@ -24,7 +25,7 @@ export default function BlackholeHermesAgent({db,session}){
  const load=useCallback(async()=>{
   try{
    const {data,error}=await withAuthDeadline(db.from('office_scan_runs')
-    .select('id,process_number,source_status,review,checked_at').order('checked_at',{ascending:false}).limit(55),12000);
+    .select('id,actor_id,process_number,source_status,review,checked_at').order('checked_at',{ascending:false}).limit(55),12000);
    if(error)throw error;
    const seen=new Set();
    const selected=(data||[]).filter(row=>{const key=row.actor_id+'|'+row.process_number;if(seen.has(key))return false;seen.add(key);return true}).slice(0,25);
@@ -93,6 +94,7 @@ export default function BlackholeHermesAgent({db,session}){
      {r.hasNewerPublicationEvidence&&<span className="inf-badge"><CheckCircle2 size={13}/> Registro oficial posterior identificado</span>}
      {(!r.allSourcesRecentlyChecked)&&<span className="inf-badge"><AlertTriangle size={13}/> Fontes ainda não verificadas em conjunto</span>}
     </div>
+    <JudicialProfileFlags compact profile={r.review?.judicialProfiles?.[String(r.process_number||'').replace(/\D/g,'')]}/>
     <div className="office-action-row">
      <button type="button" className="inf-btn" onClick={()=>createTask(r)} disabled={!!busy}><ClipboardList size={13}/>
       {busy===r.id?'Registrando...':'Criar tarefa de revisão'}</button>
