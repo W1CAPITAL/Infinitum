@@ -19,7 +19,7 @@ export default function JudicialProfileFlags({profile,compact=false}){
  return <section className="inf-panel" aria-label="Perfil jurídico processual">
   <h3>Perfil jurídico · indícios rastreáveis</h3>
   <p className="inf-note">Classificação textual das fontes disponíveis. Ausência de evidência não é negativa, pagamento ou perda do direito. Conferir o inteiro teor e a parte beneficiada.</p>
-  <p className="inf-note">Cobertura Hermes: {p.evidenceCoverage?.hermesScans||0} varreduras · {p.evidenceCoverage?.hermesEvents||0} eventos com menção · {p.evidenceCoverage?.hermesStructured||0} classificações estruturadas.</p>
+  <p className="inf-note">Cobertura Hermes: {p.evidenceCoverage?.hermesScans||0} registros consultados · {p.evidenceCoverage?.hermesEvents||0} eventos com menção · {p.evidenceCoverage?.hermesStructured||0} classificações estruturadas.</p>
   <div className="office-records">{names.map(([key,label])=><article className="office-record" key={key}>
    <strong>{label}: {value(key,p[key],p)}</strong>
    {p[key]&&<details><summary>{p[key].source} · {fmt(p[key].date)} · ver evidência</summary><p>{p[key].excerpt}</p>{p[key].alternatives?.map((a,i)=><p key={i}>{judicialFindingLabel(a.value)} · {a.source}: {a.excerpt}</p>)}</details>}

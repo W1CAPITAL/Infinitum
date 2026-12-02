@@ -75,3 +75,14 @@ test('recognizes common court wording for grant and denial of legal aid',()=>{
 test('decodes HTML entities before classifying legal-aid decisions',()=>{
  assert.equal(buildJudicialProfile([event('Defiro os benefícios da Justi&ccedil;a Gratuita.')]).legalAid.value,'deferida');
 });
+
+test('recognizes pending requests that ask the plaintiff to document legal aid',()=>{
+ assert.equal(buildJudicialProfile([event('Para apreciação do pedido de Justiça Gratuita, deverá a parte autora apresentar documentos de hipossuficiência.')]).legalAid.value,'pendente');
+ assert.equal(buildJudicialProfile([event('A parte autora pugnando de plano a concessão dos benefícios da Justiça Gratuita.')]).legalAid.value,'pendente');
+});
+test('does not assign a legal-aid benefit expressly referring only to the debtor to the client',()=>{
+ assert.equal(buildJudicialProfile([event('Exceto se à parte devedora igualmente tiverem sido deferidos os benefícios da justiça gratuita.')]).legalAid,null);
+});
+test('recognizes partial legal-aid grants separately',()=>{
+ assert.equal(buildJudicialProfile([event('Defiro parcialmente o pedido de gratuidade da justiça.')]).legalAid.value,'parcial');
+});
