@@ -13,7 +13,7 @@ const req=/\b(?:requer(?:eu|ido|imento)?|pleiteia|postula|pretende|alega|caso|se
 const notDecision=/\b(?:jurisprudencia|precedente|ementa de outro|em outro processo|recurso contra|apelacao contra|sentenca recorrida)\b/;
 const labels={deferida:'Concedida',mantida:'Mantida',indeferida:'Negada',revogada:'Revogada',parcial:'Parcialmente concedida',pendente:'Pendente',divergente:'Divergente',improcedente:'Improcedente',procedente:'Procedente',parcialmente_procedente:'Parcialmente procedente',sem_merito:'Extinto sem mérito',nao_conhecido:'Não conhecido',desprovido:'Desprovido',provido:'Provido',parcialmente_provido:'Parcialmente provido',certificado:'Certificado',determinado:'Determinado',definitivo:'Definitivo',provisorio:'Provisório',sem_valor_reconhecido_no_recorte:'Sem valor reconhecido no recorte',restituicao_determinada:'Restituição determinada',pagamento_mencionado:'Pagamento a conferir',honorarios_fixados:'Honorários fixados',recurso_incompativel:'Recurso incompatível',prazo_sem_manifestacao:'Prazo sem manifestação'};
 export const judicialFindingLabel=value=>labels[value]||'Não identificado';
-function finding(value,e,excerpt,extra={}){return {value,source:source(e.source),date:day(e.date),checkedAt:e.checked_at||e.checkedAt||null,excerpt:plain(excerpt).slice(0,440),basis:'indicio_textual',...extra};}
+function finding(value,e,excerpt,extra={}){return {value,source:source(e.source),date:day(e.date),checkedAt:e.checked_at||e.checkedAt||null,excerpt:plain(excerpt).slice(0,440),basis:e.basis||'indicio_textual',...extra};}
 function classifyAid(t){
  if(/\\b(?:indefiro|indeferi|nego|neguei)\\b.{0,120}\\b(?:pedido.{0,45}(?:concessao|deferimento).{0,30})?(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b/.test(t)||/\\b(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b.{0,100}\\b(?:indeferid[ao]|negad[ao]|revogad[ao])\\b/.test(t))return /\\brevogad[ao]\\b/.test(t)?'revogada':'indeferida';
  if(/\\b(?:defiro|concedo|deferi)\\b.{0,100}\\b(?:pedido.{0,30})?(?:concessao.{0,20})?(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b/.test(t)||/\\b(?:justica gratuita|gratuidade da justica|assistencia judiciaria)\\b.{0,100}\\b(?:deferid[ao]|concedid[ao])\\b/.test(t))return 'deferida';
@@ -31,7 +31,7 @@ function classifyAid(t){
 }
 export function buildJudicialProfile(events=[]){
  const result={version:1,legalAid:null,verdict:null,appeal:null,attorneyFees:null,finality:null,archive:null,financial:null,alerts:[],conflicts:[],requiresReview:true};
- const valid=(Array.isArray(events)?events:[]).filter(e=>e&&source(e.source)&&e.demo!==true&&e.official!==false&&(day(e.date)||String(e.source).toLowerCase()==='cadastro')).map(e=>({...e,text:plain(e.text||[e.title,e.description].filter(Boolean).join(' '))})).filter(e=>e.text).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ const valid=(Array.isArray(events)?events:[]).filter(e=>e&&source(e.source)&&e.demo!==true&&(e.official!==false||String(e.source).toLowerCase()==='cadastro')&&(day(e.date)||String(e.source).toLowerCase()==='cadastro')).map(e=>({...e,text:plain(e.text||[e.title,e.description].filter(Boolean).join(' '))})).filter(e=>e.text).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
  if(new Set(valid.map(e=>cnj(e.number||e.process_number)).filter(n=>n.length===20)).size>1){result.conflicts.push('cnj');return result;}
  function add(key,value,e,excerpt,extra={}){
   if(!value)return;
@@ -47,7 +47,8 @@ export function buildJudicialProfile(events=[]){
   const clauses=e.text.split(/(?:[.;!?](?=\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ])|\n)/).map(x=>x.trim()).filter(Boolean);
   for(const raw of clauses){
    const t=fold(raw);if(notDecision.test(t))continue;
-   add('legalAid',classifyAid(t),e,raw);
+   add('legalAid',classifyAid(t),e,raw,{basis:e.basis||'indicio_textual'});
+   if(String(e.source).toLowerCase()==='cadastro')continue;
    if(!req.test(t)){
     let v=null;
     if(/\b(?:julgo|julgad[oa]s?)\s+(?:os pedidos\s+)?(?:parcialmente procedentes?|procedentes? em parte)/.test(t))v='parcialmente_procedente';
