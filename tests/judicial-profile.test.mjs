@@ -86,3 +86,9 @@ test('does not assign a legal-aid benefit expressly referring only to the debtor
 test('recognizes partial legal-aid grants separately',()=>{
  assert.equal(buildJudicialProfile([event('Defiro parcialmente o pedido de gratuidade da justiça.')]).legalAid.value,'parcial');
 });
+
+test('distinguishes a generic internal mention from a court decision and records observation coverage',()=>{
+ const p=judicialProfileFromProcess({protocolo_ref:'1000001-00.2026.8.26.0100',observacoes:'O cliente perguntou sobre justiça gratuita, sem decisão informada.'});
+ assert.equal(p.legalAid,null);
+ assert.equal(p.evidenceCoverage.internalJgMentions,1);
+});

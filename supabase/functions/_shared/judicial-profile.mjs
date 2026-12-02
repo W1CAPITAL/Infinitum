@@ -118,15 +118,17 @@ export function judicialProfileFromProcess(row={}){
    hermesEventCount++;
   }
  }
- const notes=[row.observacoes,d.observacoes,d.observacao].filter(x=>typeof x==='string'&&x.trim());
+ const notes=[row.observacoes,d.observacoes,d.observacao,d.evento_resumo,d.ai_evento_resumo,d.ai_motivo_alerta,d.ai_flags_label].filter(x=>typeof x==='string'&&x.trim());
+ let internalJgMentions=0;
  for(const note of notes){
+  if(/(?:gratuidade|justica gratuita|assistencia judiciaria|\bajg\b|\bjg\b)/.test(fold(note)))internalJgMentions++;
   const m=note.match(/(?:publica[cç][aã]o|decis[aã]o|documento judicial|movimenta[cç][aã]o comunicada)\D{0,35}(\d{2}\/\d{2}\/\d{4})/i);
   const date=m?m[1].split('/').reverse().join('-'):null;
   events.push({source:'Cadastro',number,date,text:note,official:false,basis:'registro_interno'});
  }
  const profile=buildJudicialProfile(events);
  profile.clientName=String(row.cliente||d.cliente||'').trim()||null;
- profile.evidenceCoverage={official:events.filter(e=>e.source==='DJEN'&&e.official!==false).length,internal:events.filter(e=>e.source==='Cadastro').length,hermesScans:hermesScans.length,hermesEvents:hermesEventCount,hermesStructured:hermesStructuredCount};
+ profile.evidenceCoverage={official:events.filter(e=>e.source==='DJEN'&&e.official!==false).length,internal:events.filter(e=>e.source==='Cadastro').length,internalJgMentions,hermesScans:hermesScans.length,hermesEvents:hermesEventCount,hermesStructured:hermesStructuredCount};
  return profile;
 }
 export function profilesFromSnapshots(snapshots=[]){
