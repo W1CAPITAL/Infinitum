@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildJudicialProfile,profilesFromSnapshots} from '../supabase/functions/_shared/judicial-profile.mjs';
+const event=(text,date='2026-08-11')=>({source:'DJEN',date,text});
+test('does not infer denial from a denied challenge to legal aid',()=>{
+ const r=buildJudicialProfile([event('Rejeito a impugnação à gratuidade da justiça. Mantenho o benefício da justiça gratuita.')]);
+ assert.equal(r.legalAid.value,'mantida');
+});
+test('requests are not grants, and unknown is not denial',()=>{
+ assert.equal(buildJudicialProfile([event('A parte requer a concessão da justiça gratuita.')]).legalAid,null);
+ assert.equal(buildJudicialProfile([event('Indefiro o pedido de tutela de urgência. Defiro a justiça gratuita.')]).legalAid.value,'deferida');
+});
+test('revocation supersedes grant, while a newer unrelated act preserves it',()=>{
+ const r=buildJudicialProfile([event('Defiro a justiça gratuita.','2025-01-01'),event('Revogo os benefícios da justiça gratuita.','2026-01-01'),event('Intime-se.','2026-08-01')]);
+ assert.equal(r.legalAid.value,'revogada');
+});
+test('identifies adverse judgment, appeal error, suspended fees, and finality independently',()=>{
+ const r=buildJudicialProfile([event('Julgo improcedentes os pedidos. Condeno o autor aos honorários advocatícios, fixados em 10% do valor da causa.','2025-08-19'),event('Não se conhece do recurso, majorados os honorários advocatícios para 15% sobre o valor da causa, observada a suspensão da exigibilidade em razão da gratuidade de justiça deferida. Razões recursais manifestamente estranhas à lide.','2026-06-25'),event('Certifico que o acórdão transitou em julgado em 28/07/2026.','2026-07-29'),event('Arquivem-se os autos.','2026-08-11')]);
+ assert.equal(r.verdict.value,'improcedente');assert.equal(r.appeal.value,'nao_conhecido');assert.equal(r.attorneyFees.percentage,15);assert.equal(r.attorneyFees.suspended,true);assert.equal(r.finality.effectiveDate,'2026-07-28');assert.equal(r.archive.value,'determinado');assert.equal(r.alerts[0].value,'recurso_incompativel');assert.equal(r.financial.value,'sem_valor_reconhecido_no_recorte');
+});
+test('do not classify a hypothetical or requested judgment as a judgment',()=>{
+ assert.equal(buildJudicialProfile([event('Requer que sejam julgados procedentes os pedidos, no valor da causa de R$ 3.000,00.')]).verdict,null);
+ assert.equal(buildJudicialProfile([event('Caso haja trânsito em julgado, arquivem-se os autos.')]).finality,null);
+});
+test('conflicting outcomes on the same date are flagged, never silently chosen',()=>{
+ const r=buildJudicialProfile([event('Defiro a justiça gratuita.'),event('Indefiro a justiça gratuita.')]);assert.equal(r.legalAid.value,'divergente');assert.ok(r.conflicts.includes('legalAid'));
+});
+test('profiles are isolated by CNJ and exclude demo sources',()=>{
+ const a='0000001-00.2026.8.26.0000',b='0000002-00.2026.8.26.0000';
+ const snap=(number,text,demo=false)=>({process_number:number,source:'djen',payload:{demo,items:[{title:text,date:'2026-08-11'}]}});
+ const profiles=profilesFromSnapshots([snap(a,'Defiro a justiça gratuita.'),snap(b,'Indefiro a justiça gratuita.'),snap(a,'Revogo a justiça gratuita.',true)]);
+ assert.equal(profiles[a.replace(/\D/g,'')].legalAid.value,'deferida');assert.equal(profiles[b.replace(/\D/g,'')].legalAid.value,'indeferida');
+});

@@ -1,4 +1,5 @@
 'use client';
+import JudicialProfileFlags from '../../components/judicial-profile-flags';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {Radar,RefreshCw,ScanSearch,ShieldCheck,PauseCircle,CalendarDays,Scale,AlertTriangle,CheckCircle2,BookOpen} from 'lucide-react';
@@ -190,6 +191,7 @@ function Scanner({db,session}){
     {r.ok?<><p><CheckCircle2 size={14}/> DataJud: {label[r.sourceStatus?.datajud?.status]||'—'} · DJEN: {label[r.sourceStatus?.djen?.status]||'—'}</p>
      {(r.sourceStatus?.djen?.error||r.sourceStatus?.datajud?.error)&&<p>Motivos: {[r.sourceStatus?.djen?.error&&'DJEN: '+r.sourceStatus.djen.error,r.sourceStatus?.datajud?.error&&'DataJud: '+r.sourceStatus.datajud.error].filter(Boolean).join(' · ')}</p>}
      <p>{r.review?.hearings?.length||0} possíveis audiências futuras · {r.review?.verdicts?.length||0} atos de julgamento para revisar · {r.review?.confirmedOfficialEvents||0} movimentos/publicações recebidos</p>
+     <JudicialProfileFlags compact profile={r.review?.judicialProfiles?.[String(r.number||r.process_number||'').replace(/\D/g,'')]}/>
      <small>Retorno sugerido: revisar em {r.review?.nextReturnDays||30} dia(s) — não é prazo judicial.</small>
      {!r.persisted&&<p className="inf-note error">{r.saveError||'Não foi possível registrar o histórico.'}</p>}
      </>:<p className="inf-note error">{r.error||'Fontes indisponíveis'}</p>}
@@ -206,6 +208,7 @@ function Scanner({db,session}){
      {!!r.review?.enforcement?.length&&<span className="inf-badge">Possível cumprimento/execução</span>}
      {!!r.review?.fees?.length&&<span className="inf-badge">Honorários mencionados</span>}
     </div>
+    <JudicialProfileFlags compact profile={r.review?.judicialProfiles?.[String(r.process_number||'').replace(/\D/g,'')]}/>
     <small>{r.review?.returnReason||'Nenhuma recomendação registrada.'}</small>
    </article>)}</div>}
   </section>

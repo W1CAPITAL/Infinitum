@@ -1,4 +1,5 @@
 'use client';
+import JudicialProfileFlags from './judicial-profile-flags';
 import {withAuthDeadline} from '../lib/auth-deadline.mjs';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
@@ -449,7 +450,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
     <table><thead><tr><th scope="col">Cliente / Processo</th><th scope="col">Situação</th><th scope="col">Responsável</th><th scope="col">Próximo retorno</th><th scope="col">Ações</th></tr></thead><tbody>
     {visibleRows.map(p=><tr className="lx-process-record" key={p.id}>
       <td data-label="Cliente / Processo"><div className="inf-portfolio-person"><strong>{p.client_name||'Cliente não identificado'}</strong><small>{p.process_number||'Sem número CNJ'}</small><small>{[p.tribunal,p.advogado].filter(Boolean).join(' · ')||'Tribunal e advogado não informados'}</small><small>{[p.phone,p.email].filter(Boolean).join(' · ')}</small></div></td>
-      <td data-label="Situação"><span className={'lx-status lx-status--'+processStatus(p.status_detail).key}>{processStatus(p.status_detail).label}</span><small className="inf-portfolio-court">{p.court_status||'Sem andamento cadastrado'}</small></td>
+      <td data-label="Situação"><span className={'lx-status lx-status--'+processStatus(p.status_detail).key}>{processStatus(p.status_detail).label}</span><small className="inf-portfolio-court">{p.court_status||'Sem andamento cadastrado'}</small><JudicialProfileFlags compact profile={p.judicialProfile}/></td>
       <td data-label="Responsável">{responsibleDisplay(p.last_responsible,team)}</td>
       <td data-label="Próximo retorno"><strong>{DATE_LABEL(p.next_attendance)}</strong><small className="inf-portfolio-court"><span className={'lx-status lx-status--'+classifyLexisReturn(p,todayBrazil()).status}>{classifyLexisReturn(p,todayBrazil()).label}</span></small><small className="inf-portfolio-court">Último: {DATE_LABEL(p.last_attendance)}</small>{p.next_deadline&&<small className="inf-portfolio-court">Prazo cadastrado (não verificado): {DATE_LABEL(p.next_deadline)}</small>}</td>
       <td data-label="Ações"><div className="inf-portfolio-actions">
@@ -505,7 +506,8 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
      {consulted?.nextPage&&<button type="button" className="inf-btn" disabled={consultBusy} onClick={()=>consult(selected,{...consulted.nextPage,source:'djen',continueHistory:true})}>Próxima página DJEN</button>}
      {consulted?.nextWindow&&!consulted?.nextPage&&<button type="button" className="inf-btn" disabled={consultBusy} onClick={()=>consult(selected,{...consultRange,start:consulted.nextWindow.start,page:1,source:'djen',continueHistory:true})}>Continuar períodos pendentes</button>}
     </form>
-    {consulted&&<JudicialConsultationResult result={consulted}/>}
+    {consulted?<JudicialConsultationResult result={consulted}/>:<JudicialProfileFlags profile={selected.judicialProfile}/>}
+    <Link className="inf-btn" href={'/consulta-judicial?numero='+encodeURIComponent(selected.process_number||'')}>Abrir perfil e histórico judicial</Link>
    </>}
    {selectedMode==='atendimento'&&<form onSubmit={saveAttendance}><fieldset disabled={busy}><div className="inf-fields">
     <label className="lx-field-wide">Resumo do atendimento realizado<textarea value={attendNote} onChange={e=>setAttendNote(e.target.value)} minLength={3} maxLength={3000} required/></label>

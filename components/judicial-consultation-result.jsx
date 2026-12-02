@@ -1,4 +1,6 @@
 'use client';
+import JudicialProfileFlags from './judicial-profile-flags';
+import {buildJudicialProfile} from '../supabase/functions/_shared/judicial-profile.mjs';
 import {useCallback,useState} from 'react';
 import ProgressiveListEnd from './progressive-list-end';
 const labels={checking:'Consultando...',simulated:'Simulação · tribunal não consultado',ok:'Consultado agora',ok_browser:'Consultado no navegador',cached_previous:'Consulta anterior salva',not_checked:'Não consultado',unavailable:'Indisponível',timeout:'Tempo esgotado',blocked_403:'Acesso recusado pela fonte',rate_limited_429:'Limite de consultas atingido'};
@@ -33,6 +35,7 @@ export default function JudicialConsultationResult({result}){
   {result.persistenceErrors?.length>0&&<p role="status">{result.persistenceErrors.join(' ')}</p>}
   {result.windowsPending>0&&<p role="status">{result.windowsChecked} de {result.windowsTotal} períodos consultados; {result.windowsPending} pendente(s). Continue pelo formulário acima.</p>}
   {result.limited&&<p>{result.nextPage?"Há mais resultados na fonte. Consulte a próxima página para continuar sem perder os registros anteriores.":"A fonte limitou os resultados; o histórico completo não está confirmado."}</p>}
+  {result.demo!==true&&<JudicialProfileFlags profile={buildJudicialProfile(items.map(i=>({...i,checkedAt:i.savedAt||result.checkedAt})))} />}
   {items.length>0&&<JudicialEvents key={result.checkedAt} items={items}/>}
  </section>;
 }
