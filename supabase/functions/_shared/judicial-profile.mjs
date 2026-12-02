@@ -56,9 +56,8 @@ export function buildJudicialProfile(events=[]){
   const clauses=e.text.split(/(?:[.;!?](?=\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ])|\n)/).map(x=>x.trim()).filter(Boolean);
   for(const raw of clauses){
    const t=fold(raw);if(notDecision.test(t))continue;
-   const otherParty=/\\b(?:parte devedora|parte executada|parte requerida|parte contraria|parte re|ao reu|a re|do reu|da re|ao requerido|a requerida|ao executado|a executada)\\b/.test(t);
-   const clientParty=/\\b(?:parte autora|autor|autora|requerente|exequente|apelante|cliente)\\b/.test(t);
-   if(otherParty&&!clientParty)continue;
+   const otherParty=/\b(?:parte devedora|parte executada|parte requerida|parte contraria|parte re|ao reu|a re|do reu|da re|ao requerido|a requerida|ao executado|a executada)\b/.test(t);
+   const clientParty=/\b(?:parte autora|autor|autora|requerente|exequente|apelante|cliente)\b/.test(t);   if(otherParty&&!clientParty)continue;
    const direct=['deferida','indeferida','mantida','revogada','parcial','pendente'].includes(e.legalAidValue)?e.legalAidValue:null;
    add('legalAid',direct||classifyAid(t),e,raw,{basis:e.basis||'indicio_textual'});
    if(String(e.source).toLowerCase()==='cadastro')continue;
