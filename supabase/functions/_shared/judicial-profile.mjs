@@ -117,7 +117,7 @@ export function judicialProfileFromProcess(row={}){
  }
  const notes=[row.observacoes,d.observacoes,d.observacao].filter(x=>typeof x==='string'&&x.trim());
  for(const note of notes){
-  const m=note.match(/(?:publica[cç][aã]o|decis[aã]o|documento judicial|movimenta[cç][aã]o comunicada)\\D{0,35}(\\d{2}\\/\\d{2}\\/\\d{4})/i);
+  const m=note.match(/(?:publica[cç][aã]o|decis[aã]o|documento judicial|movimenta[cç][aã]o comunicada)\D{0,35}(\d{2}\/\d{2}\/\d{4})/i);
   const date=m?m[1].split('/').reverse().join('-'):null;
   events.push({source:'Cadastro',number,date,text:note,official:false,basis:'registro_interno'});
  }
