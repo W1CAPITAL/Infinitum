@@ -47,8 +47,12 @@ function mockDatabase(){
     }
    };return q;
   },
-  async rpc(name,values){calls.push({name,values});return rejectAttendance?{error:{message:'Atendimento bloqueado no teste'}}:
-   {data:{ok:true,responsavel:user.nome,ultimo_atendimento:'2026-11-13',proximo_atendimento:values.p_proximo_retorno}}}
+  rpc(name,values){
+   calls.push({name,values});
+   if(name==='get_hermes_judicial_evidence')return {range:async()=>({data:[],error:null})};
+   return Promise.resolve(rejectAttendance?{error:{message:'Atendimento bloqueado no teste'}}:
+    {data:{ok:true,responsavel:user.nome,ultimo_atendimento:'2026-11-13',proximo_atendimento:values.p_proximo_retorno}});
+  }
  };
 }
 

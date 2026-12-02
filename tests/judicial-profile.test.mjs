@@ -7,7 +7,7 @@ test('does not infer denial from a denied challenge to legal aid',()=>{
  assert.equal(r.legalAid.value,'mantida');
 });
 test('requests are not grants, and unknown is not denial',()=>{
- assert.equal(buildJudicialProfile([event('A parte requer a concessão da justiça gratuita.')]).legalAid,null);
+ assert.equal(buildJudicialProfile([event('A parte requer a concessão da justiça gratuita.')]).legalAid.value,'pendente');
  assert.equal(buildJudicialProfile([event('Indefiro o pedido de tutela de urgência. Defiro a justiça gratuita.')]).legalAid.value,'deferida');
 });
 test('revocation supersedes grant, while a newer unrelated act preserves it',()=>{
@@ -39,7 +39,7 @@ test('recognizes explicit eproc denial of the request to grant free legal aid',(
 });
 test('internal observation remains labeled as CRM evidence and can mark documentation pending',()=>{
  const p=judicialProfileFromProcess({protocolo_ref:'0017243-28.2026.8.16.0194',observacoes:'SOLICITAÇÃO DA DOCUMENTAÇÃO DA JG'});
- assert.equal(p.legalAid.value,'pendente');assert.equal(p.legalAid.source,'Cadastro/CRM');assert.equal(p.legalAid.basis,'indicio_textual');
+ assert.equal(p.legalAid.value,'pendente');assert.equal(p.legalAid.source,'Cadastro/CRM');assert.equal(p.legalAid.basis,'registro_interno');
 });
 
 test('reads the Hermes structured legal-aid finding attached to the same process',()=>{
