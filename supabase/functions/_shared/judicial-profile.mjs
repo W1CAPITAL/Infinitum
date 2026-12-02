@@ -1,6 +1,11 @@
 // Shared by the web app and Edge Functions. Findings are source-linked indications,
 // not independently verified outcomes, enforceability decisions or financial promises.
-const plain=v=>String(v??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,16000);
+const entities={nbsp:' ',amp:'&',quot:'"',apos:"'",aacute:'á',agrave:'à',acirc:'â',atilde:'ã',auml:'ä',ccedil:'ç',eacute:'é',ecirc:'ê',egrave:'è',iacute:'í',icirc:'î',iuml:'ï',oacute:'ó',ocirc:'ô',otilde:'õ',ouml:'ö',uacute:'ú',ucirc:'û',uuml:'ü',ordm:'º',ordf:'ª',sect:'§',deg:'°'};
+const decode=v=>String(v??'').replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi,(m,k)=>{
+ if(k[0]==='#'){const n=k[1]?.toLowerCase()==='x'?parseInt(k.slice(2),16):parseInt(k.slice(1),10);return Number.isFinite(n)?String.fromCodePoint(n):m;}
+ return entities[k.toLowerCase()]??m;
+});
+const plain=v=>decode(v).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,16000);
 const fold=v=>plain(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const day=v=>/^\d{4}-\d{2}-\d{2}/.test(String(v||''))?String(v).slice(0,10):null;
 const cnj=v=>String(v||'').replace(/\D/g,'');
@@ -13,21 +18,23 @@ const req=/\b(?:requer(?:eu|ido|imento)?|pleiteia|postula|pretende|alega|caso|se
 const notDecision=/\b(?:jurisprudencia|precedente|ementa de outro|em outro processo|recurso contra|apelacao contra|sentenca recorrida)\b/;
 const labels={deferida:'Concedida',mantida:'Mantida',indeferida:'Negada',revogada:'Revogada',parcial:'Parcialmente concedida',pendente:'Pendente',divergente:'Divergente',improcedente:'Improcedente',procedente:'Procedente',parcialmente_procedente:'Parcialmente procedente',sem_merito:'Extinto sem mérito',nao_conhecido:'Não conhecido',desprovido:'Desprovido',provido:'Provido',parcialmente_provido:'Parcialmente provido',certificado:'Certificado',determinado:'Determinado',definitivo:'Definitivo',provisorio:'Provisório',sem_valor_reconhecido_no_recorte:'Sem valor reconhecido no recorte',restituicao_determinada:'Restituição determinada',pagamento_mencionado:'Pagamento a conferir',honorarios_fixados:'Honorários fixados',recurso_incompativel:'Recurso incompatível',prazo_sem_manifestacao:'Prazo sem manifestação'};
 export const judicialFindingLabel=value=>labels[value]||'Não identificado';
-function finding(value,e,excerpt,extra={}){return {value,source:source(e.source),date:day(e.date),checkedAt:e.checked_at||e.checkedAt||null,excerpt:plain(excerpt).slice(0,440),basis:e.basis||'indicio_textual',...extra};}
+function finding(value,e,excerpt,extra={}){return {value,source:source(e.source),date:day(e.date),checkedAt:e.checked_at||e.checkedAt||null,url:e.url||e.link||null,excerpt:plain(excerpt).slice(0,440),basis:e.basis||'indicio_textual',...extra};}
 function classifyAid(t){
- const term='(?:justica gratuita|gratuidade da justica|assistencia judiciaria gratuita|gratuidade processual|\\bjg\\b)';
- if(new RegExp('\\b(?:indefiro|indeferi|nego|neguei)\\b.{0,150}\\b(?:pedido.{0,55})?(?:concessao.{0,30})?'+term).test(t)||
-    new RegExp('\\b'+term+'.{0,100}\\b(?:indeferid[ao]|negad[ao])\\b').test(t))return 'indeferida';
- if(new RegExp('\\b'+term+'.{0,100}\\brevogad[ao]\\b').test(t)||
-    new RegExp('\\b(?:revogo|revogar|revogacao)\\b.{0,120}\\b'+term).test(t))return 'revogada';
- if(new RegExp('\\b(?:defiro|concedo|deferi)\\b.{0,120}\\b(?:pedido.{0,35})?(?:concessao.{0,25})?'+term).test(t)||
-    new RegExp('\\b'+term+'.{0,100}\\b(?:deferid[ao]|concedid[ao])\\b').test(t)||
+ const term='(?:justica gratuita|gratuidade (?:da|de) justica|gratuidade processual|assistencia judiciaria gratuita|\\bajg\\b|\\bjg\\b)';
+ const object='(?:(?:o|a|os|as)\\s+)?(?:(?:pedido|beneficio|beneficios|concessao|requerimento)\\s+(?:(?:de|da|do|dos|das)\\s+)?){0,3}'+term;
+ const negative=new RegExp('\\b(?:indefiro|indeferi|nego|neguei|indeferid[ao]|negad[ao])\\b.{0,180}\\b'+object+'\\b');
+ if(negative.test(t)||new RegExp('\\b'+term+'.{0,120}\\b(?:indeferid[ao]|negad[ao])\\b').test(t))return 'indeferida';
+ const revoked=new RegExp('\\b(?:revogo|revogar|revogacao|revogad[ao])\\b.{0,160}\\b'+object+'\\b');
+ if(revoked.test(t)||new RegExp('\\b'+term+'.{0,120}\\brevogad[ao]\\b').test(t))return 'revogada';
+ if(new RegExp('\\b(?:defiro|concedo|deferi|deferid[ao]|concedid[ao])\\b.{0,180}\\b'+object+'\\b').test(t)||
+    new RegExp('\\b'+term+'.{0,140}\\b(?:deferid[ao]|concedid[ao])\\b').test(t)||
     new RegExp('\\bbeneficiari[oa] (?:da |de )'+term).test(t))return 'deferida';
- if(new RegExp('\\b(?:mantenho|mantida|mantido|preservada|preservado)\\b.{0,100}\\b'+term).test(t)||
-    new RegExp('\\b'+term+'.{0,100}\\b(?:mantid[ao]|preservad[ao])\\b').test(t))return 'mantida';
- if(new RegExp('\\b(?:solicita|solicitacao|requer|requerimento|aguardando|documentacao|juntar documentos|comprovar hipossuficiencia)\\b.{0,120}\\b'+term).test(t)||
-    new RegExp('\\b'+term+'.{0,100}\\b(?:solicitad[ao]|requerid[ao]|pendente)\\b').test(t))return 'pendente';
- if(req.test(t)&&!/(?:indefiro|indeferi|nego|defiro|concedo|deferi|revogo|mantenho)/.test(t))return null;
+ if(new RegExp('\\b(?:mantenho|mantida|mantido|preservada|preservado)\\b.{0,160}\\b'+object+'\\b').test(t)||
+    new RegExp('\\b'+term+'.{0,120}\\b(?:mantid[ao]|preservad[ao])\\b').test(t)||
+    new RegExp('\\b(?:rejeito|afasto)\\b.{0,100}\\b(?:impugnacao|pedido de revogacao)\\b.{0,100}\\b'+term+'\\b').test(t))return 'mantida';
+ if(new RegExp('\\b(?:para apreciacao|apreciacao do pedido|analise do pedido|solicita|solicitacao|requer|requerimento|aguardando|documentacao|juntar documentos|comprovar hipossuficiencia|apresentar documentos|intime.se|determino)\\b.{0,180}\\b'+object+'\\b').test(t)||
+    new RegExp('\\b'+term+'.{0,120}\\b(?:pendente|solicitad[ao]|requerid[ao])\\b').test(t))return 'pendente';
+ if(req.test(t)&&new RegExp('\\b'+object+'\\b').test(t))return 'pendente';
  return null;
 }
 export function buildJudicialProfile(events=[]){
@@ -48,7 +55,8 @@ export function buildJudicialProfile(events=[]){
   const clauses=e.text.split(/(?:[.;!?](?=\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ])|\n)/).map(x=>x.trim()).filter(Boolean);
   for(const raw of clauses){
    const t=fold(raw);if(notDecision.test(t))continue;
-   add('legalAid',classifyAid(t),e,raw,{basis:e.basis||'indicio_textual'});
+   const direct=['deferida','indeferida','mantida','revogada','parcial','pendente'].includes(e.legalAidValue)?e.legalAidValue:null;
+   add('legalAid',direct||classifyAid(t),e,raw,{basis:e.basis||'indicio_textual'});
    if(String(e.source).toLowerCase()==='cadastro')continue;
    if(!req.test(t)){
     let v=null;
@@ -89,6 +97,24 @@ export function judicialProfileFromProcess(row={}){
  if(raw&&typeof raw==='object'&&cnj(raw.cnj)===number&&raw.origin==='official-djen'&&plain(raw.text))events.push({source:'DJEN',number,date:raw.eventAt,checked_at:raw.checkedAt,text:raw.text,url:raw.link,official:true});
  const latest=String(row.djen_ultimo_resumo||d.djen_ultimo_resumo||'').trim();
  if(latest&&row.djen_ultima_data)events.push({source:'DJEN',number,date:row.djen_ultima_data,text:latest,checked_at:row.djen_consultado_em||d.djen_consultado_em});
+ const hermesScans=Array.isArray(row.hermesScans)?row.hermesScans:[];
+ let hermesEventCount=0,hermesStructuredCount=0;
+ for(const scan of hermesScans){
+  const aidFinding=scan?.legal_aid||scan?.findings?.legalAid||null;
+  if(aidFinding&&typeof aidFinding==='object'&&['deferida','indeferida','mantida','revogada','parcial','pendente'].includes(String(aidFinding.value||'').toLowerCase())){
+   events.push({source:aidFinding.source||'DJEN',number,date:aidFinding.date,checked_at:scan.checked_at,text:aidFinding.excerpt||aidFinding.text||'',url:aidFinding.url,legalAidValue:String(aidFinding.value).toLowerCase(),basis:'hermes_finding',official:true});
+   hermesStructuredCount++;
+  }
+  for(const e of Array.isArray(scan?.events)?scan.events:[]){
+   const eventNumber=cnj(e?.number||e?.process_number);
+   if(eventNumber&&number&&eventNumber!==number)continue;
+   const eventSource=source(e?.source||'DJEN');
+   const text=plain(e?.text||e?.description||e?.title||'');
+   if(!eventSource||!text)continue;
+   events.push({source:eventSource,number,date:e.date||e.at,checked_at:scan.checked_at||e.checked_at,text,url:e.url||e.link,official:true,basis:'hermes_event'});
+   hermesEventCount++;
+  }
+ }
  const notes=[row.observacoes,d.observacoes,d.observacao].filter(x=>typeof x==='string'&&x.trim());
  for(const note of notes){
   const m=note.match(/(?:publica[cç][aã]o|decis[aã]o|documento judicial|movimenta[cç][aã]o comunicada)\\D{0,35}(\\d{2}\\/\\d{2}\\/\\d{4})/i);
@@ -97,7 +123,7 @@ export function judicialProfileFromProcess(row={}){
  }
  const profile=buildJudicialProfile(events);
  profile.clientName=String(row.cliente||d.cliente||'').trim()||null;
- profile.evidenceCoverage={official:events.filter(e=>e.source==='DJEN'&&e.official!==false).length,internal:events.filter(e=>e.source==='Cadastro').length};
+ profile.evidenceCoverage={official:events.filter(e=>e.source==='DJEN'&&e.official!==false).length,internal:events.filter(e=>e.source==='Cadastro').length,hermesScans:hermesScans.length,hermesEvents:hermesEventCount,hermesStructured:hermesStructuredCount};
  return profile;
 }
 export function profilesFromSnapshots(snapshots=[]){

@@ -100,3 +100,18 @@ test('não transforma solicitação de documentos de JG em concessão',()=>{
  const p=mapLexisProcess({protocolo_ref:'0017243-28.2026.8.16.0194',dados:{cliente:'LUIZ HENRIQUE',observacao:'SOLICITAÇÃO DA DOCUMENTAÇÃO DA JG'}});
  assert.equal(p.judicialProfile.legalAid.value,'pendente');
 });
+
+import {attachHermesJudicialEvidence} from '../lib/lexis-shared-portfolio.mjs';
+test('joins Hermes legal-aid evidence to the correct process id and checks CNJ',()=>{
+ const processes=[
+  {id:10,protocolo_ref:'4010843-96.2026.8.26.0566'},
+  {id:11,protocolo_ref:'5027885-74.2026.8.21.0019'}
+ ];
+ const evidence=[
+  {processo_id:10,process_number:'4010843-96.2026.8.26.0566',checked_at:'2026-12-02',legal_aid:{value:'deferida'},events:[]},
+  {processo_id:11,process_number:'9999999-99.2026.8.21.0019',checked_at:'2026-12-02',legal_aid:{value:'indeferida'},events:[]}
+ ];
+ const rows=attachHermesJudicialEvidence(processes,evidence);
+ assert.equal(rows[0].hermesScans.length,1);
+ assert.equal(rows[1].hermesScans.length,0);
+});

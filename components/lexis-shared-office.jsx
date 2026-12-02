@@ -4,8 +4,8 @@ import {withAuthDeadline} from '../lib/auth-deadline.mjs';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {Activity,Archive,BarChart3,CalendarDays,CheckCircle2,ChevronLeft,ChevronRight,ClipboardList,Download,Edit3,FileText,Gavel,History,Plus,Printer,RefreshCw,Search,ShieldCheck,Users} from 'lucide-react';
-import {mapLexisProcess,resolveCompanyAccess,portfolioUpdate,PROCESS_FIELDS,normalizedCnj,validDay,dailyAttendanceSummary,filterPortfolioRows,createPortfolioProcess} from '../lib/lexis-shared-portfolio.mjs';
-import {fetchCompanyRows} from '../lib/lexis-company-data.mjs';
+import {mapLexisProcess,attachHermesJudicialEvidence,resolveCompanyAccess,portfolioUpdate,PROCESS_FIELDS,normalizedCnj,validDay,dailyAttendanceSummary,filterPortfolioRows,createPortfolioProcess} from '../lib/lexis-shared-portfolio.mjs';
+import {fetchCompanyRows,fetchHermesJudicialEvidence} from '../lib/lexis-company-data.mjs';
 import ProgressiveListEnd from './progressive-list-end';
 import {readConsultationResponse} from '../lib/judicial-response-client.mjs';
 import {consultHistoricalCase,mergeHistoricalContinuation} from '../lib/judicial-history-client.mjs';
@@ -165,8 +165,15 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
    // Carrega a carteira inteira em páginas estáveis do banco. A paginação visual é local:
    // pesquisar, filtrar e trocar de página não dispara novas consultas nem oculta registros.
    const data=await fetchCompanyRows(db,'processos',PROCESS_FIELDS,profile.empresa_id,{pageSize:500,maxRows:20000});
+   let evidence=[];
+   try{
+    evidence=await fetchHermesJudicialEvidence(db,profile.empresa_id,{pageSize:500,maxRows:12000});
+   }catch(e){
+    setNotice('Carteira carregada, mas a leitura das evidências jurídicas do Hermes falhou: '+e.message);
+   }
+   const enriched=attachHermesJudicialEvidence(data,evidence);
    // Ordena por atualização quando há data; empates preservam a ordem estável por ID do fetch.
-   const mapped=data.map(mapLexisProcess).sort((a,b)=>
+   const mapped=enriched.map(mapLexisProcess).sort((a,b)=>
     String(b.updated_at||'').localeCompare(String(a.updated_at||''))
    );
    setRows(mapped);setPage(0);setPortfolioReady(true);
