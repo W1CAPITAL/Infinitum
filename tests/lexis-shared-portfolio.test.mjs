@@ -87,3 +87,16 @@ test('cadastro usa empresa e autor autenticados, não inventa andamento, recusa 
  await assert.rejects(createPortfolioProcess(db,{profile,userId:'auth',values,existingRows:[{process_number:'0000001-00.2026.8.26.0100'}]}),/já cadastr/i);
  assert.equal(writes.length,1);
 });
+
+test('recupera nome do cliente e justiça gratuita do JSON armazenado sem perder prioridade da coluna',()=>{
+ const row={id:4,empresa_id:'e',cliente:null,protocolo_ref:'4000800-46.2026.8.26.0390',dados:{cliente:'MATHEUS DANTAS CAVALCANTE',wa_djen_evidence:JSON.stringify({cnj:'40008004620268260390',origin:'official-djen',eventAt:'2026-11-11',checkedAt:'2026-11-12T18:42:30Z',text:'SENTENÇA. JULGO IMPROCEDENTES os pedidos. Fica suspensa a exigibilidade por ser beneficiário da assistência judiciária gratuita concedida nos autos.'})}};
+ const p=mapLexisProcess(row);
+ assert.equal(p.client_name,'MATHEUS DANTAS CAVALCANTE');
+ assert.equal(p.judicialProfile.legalAid.value,'deferida');
+ assert.equal(p.judicialProfile.legalAid.source,'DJEN');
+ assert.equal(p.judicialProfile.verdict.value,'improcedente');
+});
+test('não transforma solicitação de documentos de JG em concessão',()=>{
+ const p=mapLexisProcess({protocolo_ref:'0017243-28.2026.8.16.0194',dados:{cliente:'LUIZ HENRIQUE',observacao:'SOLICITAÇÃO DA DOCUMENTAÇÃO DA JG'}});
+ assert.equal(p.judicialProfile.legalAid.value,'pendente');
+});

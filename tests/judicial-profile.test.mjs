@@ -31,3 +31,13 @@ test('profiles are isolated by CNJ and exclude demo sources',()=>{
  const profiles=profilesFromSnapshots([snap(a,'Defiro a justiça gratuita.'),snap(b,'Indefiro a justiça gratuita.'),snap(a,'Revogo a justiça gratuita.',true)]);
  assert.equal(profiles[a.replace(/\D/g,'')].legalAid.value,'deferida');assert.equal(profiles[b.replace(/\D/g,'')].legalAid.value,'indeferida');
 });
+
+import {judicialProfileFromProcess} from '../supabase/functions/_shared/judicial-profile.mjs';
+test('recognizes explicit eproc denial of the request to grant free legal aid',()=>{
+ const p=judicialProfileFromProcess({protocolo_ref:'4005812-41.2026.8.26.0099',dados:{wa_djen_evidence:{cnj:'40058124120268260099',origin:'official-djen',eventAt:'2026-10-19',text:'INDEFIRO o pedido de concessão da Justiça Gratuita. DETERMINO O CANCELAMENTO DA DISTRIBUIÇÃO.'}}});
+ assert.equal(p.legalAid.value,'indeferida');assert.equal(p.legalAid.source,'DJEN');
+});
+test('internal observation remains labeled as CRM evidence and can mark documentation pending',()=>{
+ const p=judicialProfileFromProcess({protocolo_ref:'0017243-28.2026.8.16.0194',observacoes:'SOLICITAÇÃO DA DOCUMENTAÇÃO DA JG'});
+ assert.equal(p.legalAid.value,'pendente');assert.equal(p.legalAid.source,'Cadastro/CRM');assert.equal(p.legalAid.basis,'indicio_textual');
+});
