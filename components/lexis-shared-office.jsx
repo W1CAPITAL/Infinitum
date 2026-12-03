@@ -16,6 +16,7 @@ import {toCsvCell} from '../lib/minhas-atividades.mjs';
 import {TeamReport} from './lexis-team-report';
 import {adaptLexisTeamReport} from '../lib/lexis-team-report-adapter.mjs';
 import InfinitumLegacyClients from './infinitum-legacy-clients';
+import {validCnj,requestCnjCorrection} from '../lib/infinitum-integral.mjs';
 import PortfolioDialog from './portfolio-dialog';
 import JudicialConsultationResult,{JudicialEvents} from './judicial-consultation-result';
 import {loadPortfolioHistory} from '../lib/portfolio-history.mjs';
@@ -27,7 +28,7 @@ const DATE_LABEL=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—'
 const STATUS={ativo:'Em andamento',em_andamento:'Em andamento',suspenso:'Suspenso',encerrado:'Encerrado',excluido:'Excluído (arquivado)'};
 const FIELDS_CLIENT=['cliente','telefone','email','cpf'];
 const FIELDS_PROCESS=['cliente','protocolo_ref','tribunal','advogado','observacoes','proximo_retorno','proximo_prazo','status_interno'];
-const initialForm=p=>({cliente:p.client_name||'',telefone:p.phone||'',email:p.email||'',cpf:p.cpf||'',tribunal:p.tribunal||'',advogado:p.advogado||'',observacoes:p.observacoes||'',proximo_retorno:p.next_attendance||'',proximo_prazo:p.next_deadline||'',status_interno:p.status==='outro'?'preservar':p.status||'ativo'});
+const initialForm=p=>({protocolo_ref:p.process_number||'',motivo_cnj:'',cliente:p.client_name||'',telefone:p.phone||'',email:p.email||'',cpf:p.cpf||'',tribunal:p.tribunal||'',advogado:p.advogado||'',observacoes:p.observacoes||'',proximo_retorno:p.next_attendance||'',proximo_prazo:p.next_deadline||'',status_interno:p.status==='outro'?'preservar':p.status||'ativo'});
 const recentPeriod=()=>({start:'',end:'',source:'auto',page:1});
 function Summary({title,count,href}){return <Link href={href} className="inf-stat" style={{textDecoration:'none'}}><label>{title}</label><strong>{count==null?'—':Number(count).toLocaleString('pt-BR')}</strong></Link>;}
 export default function LexisSharedOffice({area='dashboard',db,session}){
@@ -233,6 +234,16 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
  const startEdit=(p,what)=>{historyRequest.current++;consultController.current?.abort();setSelected(null);setCreating(false);setEditing(p);setMode(what);setForm(initialForm(p));setNotice('')};
  const saveEdit=async e=>{
   e.preventDefault();if(!editing||busy||!profile?.empresa_id)return;
+  if(mode==='cnj'){
+   setBusy(true);setNotice('');
+   try{
+    const result=await requestCnjCorrection(db,editing,form.protocolo_ref,form.motivo_cnj);
+    setEditing(null);
+    if(result.situacao==='aplicado'){setType('numero');setDraft(result.cnj);setSearch(result.cnj);setActiveFilter('todos');setResponsibleFilter('todos');await load();}
+    setNotice(result.situacao==='pendente_revisao'?'Correção registrada para revisão: há evidências vinculadas ao CNJ anterior. O número atual permanece até revisão segura. Acompanhe em Gestão integrada → Correções de CNJ.':result.situacao==='sem_alteracao'?'O número já está correto.':'Número CNJ corrigido. Cadastro e histórico operacional preservados.');
+   }catch(err){setNotice('Correção não confirmada: '+err.message)}finally{setBusy(false)}
+   return;
+  }
   const fields=mode==='cliente'?FIELDS_CLIENT:FIELDS_PROCESS.filter(f=>f!=='protocolo_ref' && !(f==='status_interno'&&form.status_interno==='preservar'));
   let patch;try{patch=portfolioUpdate(Object.fromEntries(fields.map(f=>[f,form[f]])))}catch(err){setNotice(err.message);return}
   setBusy(true);setNotice('');
@@ -426,7 +437,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
  return <main className="inf-studio lx-shared" data-lexis-shared="portfolio">
   <header className="reference-header"><div><div className="reference-overline">INFINITUM · GESTÃO DA ORGANIZAÇÃO</div><h1>{area==='clients'?'Clientes':area==='cases'?'Carteira de processos':'Carteira da organização'}</h1>
   <p>{company} · {area==='clients'?'Dados cadastrais, contato e histórico de atendimento.':'Processos, dados de clientes, atendimentos e consultas oficiais em uma só carteira.'}</p></div>
-  <div className="reference-actions">{area==='cases'&&<button type="button" className="inf-btn primary" onClick={()=>{setPortfolioView('processos');startCreate()}} disabled={!portfolioReady||busy||loading}><Plus size={16}/> Novo processo</button>}<button type="button" className="inf-btn" onClick={load} disabled={loading}><RefreshCw size={16}/> Atualizar</button><Link href="/relatorios" className="inf-btn"><BarChart3 size={16}/> Relatórios</Link></div></header>
+  <div className="reference-actions">{area==='cases'&&<button type="button" className="inf-btn primary" onClick={()=>{setPortfolioView('processos');startCreate()}} disabled={!portfolioReady||busy||loading}><Plus size={16}/> Novo processo</button>}<button type="button" className="inf-btn" onClick={load} disabled={loading}><RefreshCw size={16}/> Atualizar</button><Link href="/gestao-integrada" className="inf-btn"><Users size={16}/> Gestão integrada</Link><Link href="/relatorios" className="inf-btn"><BarChart3 size={16}/> Relatórios</Link></div></header>
   {notice&&<div className="inf-note" role="status">{notice}</div>}
   <div className="inf-portfolio-desk"><div className="lx-toolbar inf-portfolio-view" aria-label="Visão da carteira"><button className={'inf-btn '+(portfolioView==='processos'?'primary':'')} type="button" aria-pressed={portfolioView==='processos'} onClick={()=>setPortfolioView('processos')}>Processos e clientes vinculados</button><button className={'inf-btn '+(portfolioView==='historicos'?'primary':'')} type="button" aria-pressed={portfolioView==='historicos'} onClick={()=>setPortfolioView('historicos')}>Cadastros históricos</button></div>
   {portfolioView==='historicos'?<InfinitumLegacyClients db={db} profile={profile} team={team}/>:<>
@@ -459,6 +470,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
         <details className="inf-row-menu"><summary aria-label="Ações do processo">Mais ações</summary><div className="inf-row-menu-items">
          <button type="button" className="inf-btn" onClick={()=>startEdit(p,'cliente')}><Edit3 size={14}/> Editar cliente</button>
          <button type="button" className="inf-btn" onClick={()=>startEdit(p,'processo')}><FileText size={14}/> Editar processo</button>
+          <button type="button" className="inf-btn" disabled={busy} onClick={()=>startEdit(p,'cnj')}><Edit3 size={14}/> Editar número CNJ</button>
          <Link className="inf-btn" href={'/pecas?case=shared:'+encodeURIComponent(String(p.id))}><FileText size={14}/> Gerar peça</Link>
          {p.status!=='encerrado'&&<button type="button" className="inf-btn" onClick={()=>changeStatus(p,'encerrado')} disabled={busy}><CheckCircle2 size={14}/> Encerrar</button>}
          {p.status!=='em_andamento'&&<button type="button" className="inf-btn" onClick={()=>changeStatus(p,'em_andamento')} disabled={busy}><Activity size={14}/> Em andamento</button>}
@@ -478,8 +490,14 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
     {[['cliente','Cliente'],['protocolo_ref','Número CNJ'],['telefone','Telefone'],['email','E-mail'],['cpf','CPF'],['tribunal','Tribunal'],['advogado','Advogado'],['proximo_retorno','Próximo retorno'],['observacoes','Observações']].map(([field,label])=><label key={field}>{label}{field==='observacoes'?<textarea value={form[field]||''} onChange={e=>setForm(old=>({...old,[field]:e.target.value}))}/>:<input required={['cliente','protocolo_ref'].includes(field)} type={field==='proximo_retorno'?'date':field==='email'?'email':field==='telefone'?'tel':'text'} value={form[field]||''} onChange={e=>setForm(old=>({...old,[field]:e.target.value}))}/>}</label>)}
    </div></fieldset><div className="inf-row-end lx-dialog-actions"><button type="submit" className="inf-btn primary" disabled={busy}>{busy?'Salvando...':'Cadastrar processo'}</button><button type="button" className="inf-btn" disabled={busy} onClick={closeAction}>Cancelar</button></div></form>
   </PortfolioDialog>}
-  {editing&&<PortfolioDialog title={'Editar '+(mode==='cliente'?'cliente':'processo')} busy={busy} notice={notice} onClose={closeAction}>
+  {editing&&mode==='cnj'&&<PortfolioDialog title="Editar número do processo (CNJ)" busy={busy} notice={notice} onClose={closeAction}>
+   <p><strong>{editing.client_name||'Cliente não identificado'}</strong> · CNJ atual: {editing.process_number||'Sem número cadastrado'}</p>
+   <p className="inf-note">Corrige o cadastro interno, não altera o número oficial do tribunal. Se houver evidências judiciais vinculadas ao número antigo, será aberta uma revisão antes da mudança.</p>
+   <form onSubmit={saveEdit}><fieldset disabled={busy}><div className="inf-fields"><label>Novo número CNJ<input required value={form.protocolo_ref||''} inputMode="numeric" maxLength={40} placeholder="0000000-00.0000.0.00.0000" onChange={e=>setForm(old=>({...old,protocolo_ref:e.target.value}))}/></label><label>Motivo da correção<textarea required minLength={5} maxLength={1000} value={form.motivo_cnj||''} onChange={e=>setForm(old=>({...old,motivo_cnj:e.target.value}))}/></label></div></fieldset><div className="inf-row-end lx-dialog-actions"><button type="submit" className="inf-btn primary" disabled={busy||!validCnj(form.protocolo_ref)||(form.motivo_cnj||'').trim().length<5}>{busy?'Salvando...':'Salvar número'}</button><button type="button" className="inf-btn" disabled={busy} onClick={closeAction}>Cancelar</button></div></form>
+  </PortfolioDialog>}
+  {editing&&mode!=='cnj'&&<PortfolioDialog title={'Editar '+(mode==='cliente'?'cliente':'processo')} busy={busy} notice={notice} onClose={closeAction}>
    <p>{editing.client_name||'Cliente não identificado'} · {editing.process_number||'Sem número CNJ'}</p>
+   {mode==='processo'&&<button type="button" className="inf-btn" disabled={busy} onClick={()=>startEdit(editing,'cnj')}><Edit3 size={14}/> Editar número CNJ</button>}
    <form onSubmit={saveEdit}><fieldset disabled={busy}><div className="inf-fields">
     {(mode==='cliente'?FIELDS_CLIENT:FIELDS_PROCESS.filter(f=>f!=='protocolo_ref')).map(field=>(
      <label key={field}>{({cliente:'Cliente',telefone:'Telefone',email:'E-mail',cpf:'CPF',tribunal:'Tribunal',advogado:'Advogado',observacoes:'Observações',proximo_retorno:'Próximo atendimento',proximo_prazo:'Próximo prazo',status_interno:'Situação interna'})[field]||field}

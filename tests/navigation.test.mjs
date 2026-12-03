@@ -5,7 +5,7 @@ import {CRM_AREAS,crmAreaHref,areaFromQuery} from '../lib/crm-navigation.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('a navegação principal é de um escritório jurídico e não de quitações',()=>{
  const labels=CRM_AREAS.map(x=>x.label);
- assert.deepEqual(labels,['Painel jurídico','Processos','Encerrados','Atividades','Análises internas','Scanner judicial','Tarefas','Vencidos','Supervisão','Fases e provas','Processos parados','Fluxos (POP)','Audiências','Agenda','Peças e petições','WhatsApp','Leads','Gerador de processos','Superagente','Mini Agentes','Relatórios','Integrações','Configurações']);
+ assert.deepEqual(labels,['Painel jurídico','Processos','Encerrados','Atividades','Análises internas','Scanner judicial','Tarefas','Vencidos','Supervisão','Fases e provas','Processos parados','Fluxos (POP)','Audiências','Agenda','Peças e petições','WhatsApp','Leads','Gerador de processos','Superagente','Mini Agentes','Relatórios','Integrações','Configurações','Gestão integrada']);
  assert.equal(crmAreaHref('Clientes'),'/processos');assert.equal(crmAreaHref('Processos'),'/processos');
  assert.equal(crmAreaHref('Tarefas'),'/tarefas');assert.equal(crmAreaHref('Vencidos'),'/vencidos');assert.equal(crmAreaHref('Supervisão'),'/supervisao');assert.equal(crmAreaHref('Fases e provas'),'/fases-provas');assert.equal(crmAreaHref('Processos parados'),'/processos-parados');
  assert.equal(crmAreaHref('Peças e petições'),'/pecas');
