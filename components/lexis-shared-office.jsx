@@ -27,8 +27,8 @@ const PAGE=75;
 const DATE_LABEL=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
 const STATUS={ativo:'Em andamento',em_andamento:'Em andamento',suspenso:'Suspenso',encerrado:'Encerrado',excluido:'Excluído (arquivado)'};
 const FIELDS_CLIENT=['cliente','telefone','email','cpf'];
-const FIELDS_PROCESS=['cliente','protocolo_ref','tribunal','advogado','observacoes','proximo_retorno','proximo_prazo','status_interno'];
-const initialForm=p=>({protocolo_ref:p.process_number||'',motivo_cnj:'',cliente:p.client_name||'',telefone:p.phone||'',email:p.email||'',cpf:p.cpf||'',tribunal:p.tribunal||'',advogado:p.advogado||'',observacoes:p.observacoes||'',proximo_retorno:p.next_attendance||'',proximo_prazo:p.next_deadline||'',status_interno:p.status==='outro'?'preservar':p.status||'ativo'});
+const FIELDS_PROCESS=['cliente','protocolo_ref','tribunal','advogado','produtos','observacoes','proximo_retorno','proximo_prazo','status_interno'];
+const initialForm=p=>({protocolo_ref:p.process_number||'',motivo_cnj:'',cliente:p.client_name||'',telefone:p.phone||'',email:p.email||'',cpf:p.cpf||'',tribunal:p.tribunal||'',advogado:p.advogado||'',produtos:p.produtos||'',observacoes:p.observacoes||'',proximo_retorno:p.next_attendance||'',proximo_prazo:p.next_deadline||'',status_interno:p.status==='outro'?'preservar':p.status||'ativo'});
 const recentPeriod=()=>({start:'',end:'',source:'auto',page:1});
 function Summary({title,count,href}){return <Link href={href} className="inf-stat" style={{textDecoration:'none'}}><label>{title}</label><strong>{count==null?'—':Number(count).toLocaleString('pt-BR')}</strong></Link>;}
 export default function LexisSharedOffice({area='dashboard',db,session}){
@@ -240,7 +240,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
     const result=await requestCnjCorrection(db,editing,form.protocolo_ref,form.motivo_cnj);
     setEditing(null);
     if(result.situacao==='aplicado'){setType('numero');setDraft(result.cnj);setSearch(result.cnj);setActiveFilter('todos');setResponsibleFilter('todos');await load();}
-    setNotice(result.situacao==='pendente_revisao'?'Correção registrada para revisão: há evidências vinculadas ao CNJ anterior. O número atual permanece até revisão segura. Acompanhe em Gestão integrada → Correções de CNJ.':result.situacao==='sem_alteracao'?'O número já está correto.':'Número CNJ corrigido. Cadastro e histórico operacional preservados.');
+    setNotice(result.situacao==='pendente_revisao'?'Correção registrada para revisão: há evidências vinculadas ao CNJ anterior. O número atual permanece até revisão segura. Acompanhe em Gestão integrada → Gerenciar dados → Correções de CNJ.':result.situacao==='sem_alteracao'?'O número já está correto.':'Número CNJ corrigido. Cadastro e histórico operacional preservados.');
    }catch(err){setNotice('Correção não confirmada: '+err.message)}finally{setBusy(false)}
    return;
   }
@@ -302,7 +302,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   if(typeof window==='undefined'||!profile?.empresa_id||!['cases','clients'].includes(area))return;
   const params=new URLSearchParams(window.location.search);
   const id=String(params.get('processo')||'').trim(),action=params.get('acao');
-  if(!/^[0-9a-z-]{1,64}$/i.test(id)||!['editar-cliente','editar-processo','atendimento','consulta'].includes(action))return;
+  if(!/^[0-9a-z-]{1,64}$/i.test(id)||!['editar-cliente','editar-processo','editar-cnj','atendimento','consulta'].includes(action))return;
   let alive=true;
   (async()=>{
    try{
@@ -315,6 +315,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
     if(mapped.process_number){setType('numero');setSearch(mapped.process_number);setDraft(mapped.process_number)}
     if(action==='editar-cliente')startEdit(mapped,'cliente');
     if(action==='editar-processo')startEdit(mapped,'processo');
+    if(action==='editar-cnj')startEdit(mapped,'cnj');
     if(action==='atendimento')await attend(mapped);
     if(action==='consulta')await consult(mapped);
    }catch(error){if(alive)setNotice('Não foi possível abrir os detalhes solicitados: '+String(error?.message||error))}
