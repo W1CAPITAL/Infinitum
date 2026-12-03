@@ -98,7 +98,7 @@ export default function InfinitumLegacyClients({db,profile,team=[]}){
      <div className="inf-fields">
       <label>Nome<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/></label>
       <label>Telefone<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>
-      <label>Próximo atendimento<input type="date" value={form.next_return} onChange={e=>setForm({...form,next_return:e.target.value})}/></label>
+      <label>Próximo retorno ao cliente<input type="date" value={form.next_return} onChange={e=>setForm({...form,next_return:e.target.value})}/></label>
       <label>Situação<select value={form.workflow_status} onChange={e=>setForm({...form,workflow_status:e.target.value})}><option value="ativo">Em andamento</option><option value="finalizado">Encerrado</option><option value="arquivado">Excluído da vista</option></select></label>
       <label style={{gridColumn:'1/-1'}}>Observações<textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
      </div>
@@ -109,7 +109,7 @@ export default function InfinitumLegacyClients({db,profile,team=[]}){
     <p>Responsável autenticado: {profile.nome}. O histórico anterior permanece preservado.</p>
     <div className="inf-fields">
       <label>Resumo do atendimento<textarea required minLength={3} maxLength={3000} value={note} onChange={e=>setNote(e.target.value)}/></label>
-      <label>Próximo retorno<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
+      <label>Próximo retorno ao cliente<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
       <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Contato com o cliente confirmado</label>
     </div>
     <div className="inf-row-end"><button className="inf-btn primary" disabled={busy}>Registrar atendimento</button><button type="button" className="inf-btn" onClick={()=>setSelected(null)}>Fechar</button></div>
