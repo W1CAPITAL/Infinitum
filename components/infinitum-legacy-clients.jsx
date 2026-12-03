@@ -1,5 +1,7 @@
 'use client';
 import {useCallback,useEffect,useMemo,useState} from 'react';
+import Link from 'next/link';
+import {fetchCompanyRows} from '../lib/lexis-company-data.mjs';
 import {Archive,CheckCircle2,ClipboardList,Edit3,History,RefreshCw,Search,Users} from 'lucide-react';
 const formatDate=x=>{if(!x)return '—';const day=String(x).slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(day)?day.slice(8)+'/'+day.slice(5,7)+'/'+day.slice(0,4):'—'};
 const safe=x=>String(x??'').trim();
@@ -13,11 +15,8 @@ export default function InfinitumLegacyClients({db,profile,team=[]}){
   if(!profile?.empresa_id)return;
   setBusy(true);
   try{
-   const {data,error}=await db.from('crm_clients')
-    .select('id,empresa_id,name,phone,doc_digits,notes,workflow_status,source_status,next_return,last_attendance_at,last_attended_by,created_at')
-    .eq('empresa_id',profile.empresa_id).order('name',{ascending:true}).limit(250);
-   if(error)throw Error(error.message);
-   setClients(data||[]);
+   const data=await fetchCompanyRows(db,'crm_clients','id,empresa_id,name,phone,doc_digits,notes,workflow_status,source_status,next_return,last_attendance_at,last_attended_by,created_at',profile.empresa_id);
+   setClients(data.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR')));
   }catch(e){setNotice('Não foi possível carregar os cadastros históricos: '+e.message)}
   finally{setBusy(false)}
  },[db,profile?.empresa_id]);
@@ -73,7 +72,7 @@ export default function InfinitumLegacyClients({db,profile,team=[]}){
  };
  return <section className="inf-panel" data-legacy-clients="preserved">
    <div className="inf-row-end" style={{justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
-    <div><h2><Users size={18}/> Cadastros históricos do Infinitum</h2><p>Registros originais preservados; não são confundidos com os processos do LexisPredict.</p></div>
+    <div><h2><Users size={18}/> Cadastros históricos do Infinitum</h2><p>Registros originais preservados; não são confundidos com os processos do LexisPredict.</p><Link className="inf-btn" href="/gestao-integrada">Abrir central de clientes e dados importados</Link></div>
     <button className="inf-btn" onClick={load} disabled={busy}><RefreshCw size={16}/> Atualizar</button>
    </div>
    {notice&&<p className="inf-note" role="status">{notice}</p>}

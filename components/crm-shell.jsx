@@ -21,7 +21,7 @@ const icons={
  'Prazos':Clock3,'Tarefas':ClipboardList,'Vencidos':Clock3,'Supervisão':ShieldCheck,'Fases e provas':FileSearch,'Processos parados':PauseCircle,'Fluxos (POP)':Workflow,'Audiências':CalendarDays,'Agenda':CalendarDays,'Peças e petições':FileText,
  'WhatsApp':MessageSquare,'Leads':Target,'Gerador de processos':Radar,
  'Superagente':Bot,'Mini Agentes':UserRoundCheck,'Relatórios':BarChart3,
- 'Integrações':PlugZap,'Configurações':Settings2
+ 'Integrações':PlugZap,'Configurações':Settings2,'Gestão integrada':BarChart3
 };
 export default function CrmShell({active='Painel jurídico',email='',onNavigate,onSignOut,onPassword,overdueCount=0,children}){
  const pathname=usePathname()||'/';
