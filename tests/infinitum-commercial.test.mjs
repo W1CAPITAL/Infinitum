@@ -25,3 +25,6 @@ test('commercial report is a PDF, with product and historical values kept separa
  assert.ok(pdf.startsWith('%PDF-1.4'));assert.ok(pdf.includes('%%EOF'));
  assert.ok(pdf.includes('4C4155444F'));
 });
+
+import {portfolioUpdate,mapLexisProcess} from '../lib/lexis-shared-portfolio.mjs';
+test('process product is editable independently of official court data',()=>{assert.equal(mapLexisProcess({id:1,produtos:'LAUDO'}).produtos,'LAUDO');assert.deepEqual(portfolioUpdate({produtos:' CERTIDÃO ',status:'decisão oficial'}),{produtos:'CERTIDÃO'});});

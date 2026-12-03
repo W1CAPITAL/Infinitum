@@ -10,7 +10,7 @@ function Breakdown({title,items}){const max=Math.max(1,...items.map(r=>r.count))
 export default function CommercialDashboard({directory,ready,loading,warnings=[],onClients}){
  const [year,setYear]=useState('todos'),[error,setError]=useState('');
  const model=useMemo(()=>summarizeCommercial(directory,{year}),[directory,year]);
- const period=year==='todos'?'Todos os anos':year==='SEM DATA'?'Sem data':year;
+ const period=year==='todos'?'Todos os anos':year==='Sem data'?'Sem data':year;
  function download(){setError('');try{const bytes=buildCommercialPdf(model,{period,warnings});const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='infinitum-relatorio-comercial-'+year.toLowerCase().replaceAll(' ','-')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setError(e.message)}}
  return <section className="inf-panel ii-dashboard"><div className="ii-results-head"><div><h2><BarChart3 size={20}/> Desempenho comercial</h2><p>Vendas, produtos e consultores da base histórica, sem duplicar lançamentos.</p></div><div className="reference-actions"><button type="button" className="inf-btn" onClick={onClients}><Users size={16}/> Clientes</button><button type="button" className="inf-btn primary" disabled={!ready||loading} onClick={download}><Download size={16}/> Exportar PDF</button></div></div>
  <label className="ii-dashboard-filter">Período <select value={year} onChange={e=>setYear(e.target.value)}><option value="todos">Todos os anos</option>{model.years.map(r=><option key={r.label} value={r.label==='SEM DATA'?'Sem data':r.label}>{r.label==='SEM DATA'?'Sem data':r.label}</option>)}</select></label>
