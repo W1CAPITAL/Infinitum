@@ -9,6 +9,7 @@ const formFrom=x=>({name:x.name||'',phone:x.phone||'',notes:x.notes||'',next_ret
 const allowedStatus=new Set(['ativo','finalizado','arquivado']);
 export default function InfinitumLegacyClients({db,profile,team=[]}){
  const [showArchived,setShowArchived]=useState(false),[clients,setClients]=useState([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[search,setSearch]=useState('');
+ const [page,setPage]=useState(0);
  const [editing,setEditing]=useState(null),[form,setForm]=useState(null);
  const [selected,setSelected]=useState(null),[note,setNote]=useState(''),[date,setDate]=useState(''),[confirmed,setConfirmed]=useState(false),[history,setHistory]=useState([]);
  const load=useCallback(async()=>{
@@ -22,6 +23,8 @@ export default function InfinitumLegacyClients({db,profile,team=[]}){
  },[db,profile?.empresa_id]);
  useEffect(()=>{load()},[load]);
  const rows=useMemo(()=>clients.filter(c=>(showArchived||c.workflow_status!=='arquivado')&&[c.name,c.phone,c.doc_digits].some(x=>safe(x).toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')))),[clients,search,showArchived]);
+ const pageCount=Math.max(1,Math.ceil(rows.length/75)),currentPage=Math.min(page,pageCount-1);
+ useEffect(()=>{setPage(0)},[search,showArchived]);
  const responsible=id=>team.find(u=>u.auth_user_id===id)?.nome||(id?'Responsável legado (identificador preservado)':'Não registrado');
  const edit=c=>{setEditing(c);setForm(formFrom(c));setSelected(null);setNotice('')};
  const save=async e=>{
@@ -78,7 +81,7 @@ export default function InfinitumLegacyClients({db,profile,team=[]}){
    {notice&&<p className="inf-note" role="status">{notice}</p>}
    <label>Buscar cliente histórico <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nome, telefone ou documento" aria-label="Pesquisar clientes do Infinitum"/></label>
    <label><input type="checkbox" checked={showArchived} onChange={e=>setShowArchived(e.target.checked)}/> Incluir clientes arquivados (recuperação)</label><p>Exibindo {rows.length} de {clients.length} cadastros da organização.</p>
-   <div className="office-records">{rows.map(c=><article className="office-record" key={c.id}>
+   <div className="office-records">{rows.slice(currentPage*75,(currentPage+1)*75).map(c=><article className="office-record" key={c.id}>
      <strong>{c.name}</strong><p>{c.phone||'Telefone não informado'} · {c.doc_digits||'Documento não informado'}</p>
      <small>Último atendimento: {formatDate(c.last_attendance_at)} · Responsável: {responsible(c.last_attended_by)} · Próximo: {formatDate(c.next_return)} · Situação: {c.workflow_status||'ativo'}</small>
      <div className="inf-row-end" style={{justifyContent:'flex-start',gap:8,flexWrap:'wrap'}}>
@@ -89,6 +92,7 @@ export default function InfinitumLegacyClients({db,profile,team=[]}){
        {c.workflow_status!=='arquivado'&&<button className="inf-btn" onClick={()=>status(c,'arquivado')}><Archive size={14}/> Excluir da vista</button>}
      </div>
    </article>)}</div>
+   {pageCount>1&&<div className="inf-row-end"><button type="button" className="inf-btn" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Anterior</button><span>Página {currentPage+1} de {pageCount}</span><button type="button" className="inf-btn" disabled={currentPage>=pageCount-1} onClick={()=>setPage(currentPage+1)}>Próxima</button></div>}
    {editing&&<form className="office-form-col" onSubmit={save}>
      <h3>Editar cliente histórico</h3>
      <div className="inf-fields">

@@ -11,5 +11,5 @@ test('desktop rail preserves every navigation group and mobile menu',()=>{
  const s=read('components/crm-shell.jsx'),css=read('app/infinitum-studio-chrome.css');
  assert.match(s,/inf-category-rail/);assert.match(s,/resolveWorkspaceGroup/);assert.match(s,/inf-studio-frame/);assert.match(s,/crm-mobile-more/);assert.match(s,/aria-pressed=\{selectedGroup===group.label\}/);
  assert.match(css,/grid-template-columns/);assert.match(css,/\.inf-studio-frame/);assert.match(css,/data-crm-mode="dark"/);assert.match(css,/max-width:880px/);
- assert.equal(CRM_NAV_GROUPS.flatMap(g=>g.items).length,23);
+ assert.equal(CRM_NAV_GROUPS.flatMap(g=>g.items).length,24);assert.ok(CRM_NAV_GROUPS.flatMap(g=>g.items).some(i=>i.path==='/gestao-integrada');
 });
