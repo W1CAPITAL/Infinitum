@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {JudicialEvents} from './judicial-consultation-result';
-import {hermesReadingStatus,loadHermesPortfolio,loadHermesScan,savedHermesHistory} from '../lib/hermes-portfolio-readings.mjs';
+import {hermesReadingStatus,loadHermesArchive,loadHermesPortfolio,loadHermesScan,savedHermesHistory} from '../lib/hermes-portfolio-readings.mjs';
 
 const REFRESH_MS=60_000;
 const timestamp=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
@@ -9,28 +9,37 @@ const day=value=>String(value).slice(0,10).split('-').reverse().join('/');
 const dateTime=value=>value&&Number.isFinite(Date.parse(value))?timestamp.format(new Date(value)):'Horário não registrado';
 const sourceStatus=value=>value===true?'Verificado':value===false?'Sem confirmação':'Pendente';
 
-export function useHermesReadings(db,companyId,processId=null){
+export function useHermesReadings(db,companyId,processId=null,includeArchive=false){
  const [state,setState]=useState(null);
  useEffect(()=>{
   if(!companyId)return;
   let active=true,inFlight=false;
+  function current(old){
+   return old?.db===db&&old?.companyId===companyId&&old?.processId===processId?old:{db,companyId,processId};
+  }
   async function refresh(){
    if(inFlight||document.visibilityState==='hidden')return;
    inFlight=true;
-   try{
-    const data=processId==null
-     ?new Map((await loadHermesPortfolio(db,companyId)).map(row=>[String(row.processo_id),row]))
-     :await loadHermesScan(db,companyId,processId);
-    if(active)setState({db,companyId,processId,data,error:false});
-   }catch{
-    if(active)setState(old=>({db,companyId,processId,data:old?.db===db&&old?.companyId===companyId&&old?.processId===processId?old.data:undefined,error:true}));
-   }finally{inFlight=false}
+   const reading=processId==null
+    ?loadHermesPortfolio(db,companyId).then(rows=>new Map(rows.map(row=>[String(row.processo_id),row])))
+    :loadHermesScan(db,companyId,processId);
+   const [latest,archive]=await Promise.allSettled([
+    reading,includeArchive?loadHermesArchive(db,companyId,processId):Promise.resolve([])
+   ]);
+   if(active)setState(old=>{
+    const previous=current(old);
+    return {...previous,
+     data:latest.status==='fulfilled'?latest.value:previous.data,
+     archive:archive.status==='fulfilled'?archive.value:previous.archive,
+     error:latest.status==='rejected',archiveError:archive.status==='rejected'};
+   });
+   inFlight=false;
   }
   void refresh();
   const timer=window.setInterval(refresh,REFRESH_MS);
   document.addEventListener('visibilitychange',refresh);
   return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
- },[db,companyId,processId]);
+ },[db,companyId,processId,includeArchive]);
  return state?.db===db&&state?.companyId===companyId&&state?.processId===processId?state:{};
 }
 
@@ -46,7 +55,7 @@ export function HermesReadingSummary({scan,error,loading,compact=false}){
 }
 
 export default function HermesPortfolioReading({db,companyId,processId}){
- const {data:scan,error}=useHermesReadings(db,companyId,processId);
+ const {data:scan,error,archive=[],archiveError}=useHermesReadings(db,companyId,processId,true);
  const events=savedHermesHistory(scan);
  const findings=[
   ['Justiça gratuita','legalAid'],['Sentença','verdict'],['Cumprimento de sentença','enforcement'],
@@ -74,5 +83,14 @@ export default function HermesPortfolioReading({db,companyId,processId}){
    {findings.length>0&&<details><summary>Resumo da análise</summary><dl>{findings.map(([label,value])=><div key={label}><dt><strong>{label}</strong></dt><dd>{value}</dd></div>)}</dl></details>}
    {events.length>0?<JudicialEvents items={events} title="Movimentações e publicações salvas pelo Hermes"/>:<p>Nenhum evento disponível na leitura salva.</p>}
   </>}
+  {archiveError&&<p role="status">O histórico de leituras anteriores está temporariamente indisponível.</p>}
+  {archive.length>0&&<details>
+   <summary>Leituras anteriores do Hermes ({archive.length})</summary>
+   {archive.map(entry=><article key={entry.id} className="lx-judicial-event">
+    <small>{dateTime(entry.recorded_at)}</small>
+    <h4>{entry.title}</h4>
+    {entry.detail&&<p>{entry.detail}</p>}
+   </article>)}
+  </details>}
  </section>;
 }

@@ -33,7 +33,7 @@ function mockDatabase(){
   from(table){
    const filters={};let patch=null;
    const q={
-    select(){return q},eq(k,v){filters[k]=v;return q},limit(){return q},order(){return q},or(){return q},range(){return q},
+    select(){return q},in(){return q},eq(k,v){filters[k]=v;return q},limit(){return q},order(){return q},or(){return q},range(){return q},
     update(values){patch=values;return q},
     maybeSingle(){return q},
     then(resolve,reject){
@@ -42,6 +42,9 @@ function mockDatabase(){
      if(table==='usuarios')result={data:[user]};
      else if(table==='empresas')result={data:{nome:'Empresa de teste'}};
      else if(table==='hermes_portfolio_scans')result={data:filters.empresa_id!=='company-a'?null:filters.processo_id==null?[scan]:filters.processo_id===scan.processo_id?scan:null};
+     else if(table==='hermes_office_events')result={data:filters.empresa_id==='company-a'&&filters.processo_id===1&&filters.kind==='judicial_scan'?[
+      {id:42,title:'Consulta anterior registrada',detail:'DJEN consultado.',recorded_at:'2026-11-10T12:00:00Z'}
+     ]:[]};
      else if(table==='crm_judicial_snapshots')result={data:[]};
      else if(table==='processos'&&patch){
       writes.push({filters:{...filters},patch});
@@ -151,6 +154,7 @@ test('portfolio actions open immediately, save the correct record and retain fai
   assert.match(dialog().textContent,/Andamentos do processo/);
   assert.match(dialog().textContent,/07\/12\/2026, 12:30/);
   assert.match(dialog().textContent,/Publicação salva pelo Hermes/);
+  assert.match(dialog().textContent,/Consulta anterior registrada/);
   db.replaceScan({state:'unavailable',djen_ok:false});
   await act(async()=>document.dispatchEvent(new dom.window.Event('visibilitychange')));
   assert.match(dialog().textContent,/Fontes indisponíveis/);

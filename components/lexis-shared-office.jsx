@@ -525,7 +525,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
    <p><strong>{selected.client_name||selected.process_number}</strong></p>
    <p>Último: {DATE_LABEL(selected.last_attendance)} · Próximo retorno ao cliente: {DATE_LABEL(selected.next_attendance)} · Responsável: <strong>{responsibleDisplay(selected.last_responsible,team)}</strong></p>
    <p><strong>CNJ: {selected.process_number||'Sem número cadastrado'}</strong></p>
-   <HermesPortfolioReading key={selected.id} db={db} companyId={profile.empresa_id} processId={selected.id}/>
+   {selectedMode!=='atendimento'&&<HermesPortfolioReading key={selected.id} db={db} companyId={profile.empresa_id} processId={selected.id}/>}
    {selectedMode==='consulta'&&<>
     <p>DJEN: {consultRange.start&&consultRange.end?'publicações de '+DATE_LABEL(consultRange.start)+' a '+DATE_LABEL(consultRange.end):'pesquisa por CNJ em todo o histórico disponível na API oficial'}. DataJud: movimentações do índice público, independentemente da data escolhida para o DJEN.</p>
     <form className="lx-consult-range" onSubmit={e=>{e.preventDefault();if(Boolean(consultRange.start)!==Boolean(consultRange.end)){setNotice('Informe as duas datas ou deixe ambas vazias para buscar todo o histórico.');return}consult(selected,consultRange)}}>
