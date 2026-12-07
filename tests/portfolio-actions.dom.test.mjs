@@ -23,8 +23,12 @@ function mockDatabase(){
   protocolo_ref:'0000000-00.2026.8.26.0100',status_interno:'EM ANDAMENTO',tribunal:'TJSP'}));
  const writes=[],calls=[],history=[];
  let rejectUpdate=false,rejectAttendance=false;
+ let scan={empresa_id:'company-a',processo_id:1,state:'partial',datajud_ok:false,djen_ok:true,attempted_at:'2026-12-07T15:30:00Z',events:[
+  {source:'DJEN',at:'2026-12-06',text:'Publicação salva pelo Hermes.'}
+ ]};
  return {records,writes,calls,history,
   auth:{async getSession(){return {data:{session:{access_token:'test-session'}}}}},
+  replaceScan(patch){scan={...scan,...patch}},
   failEdit(value){rejectUpdate=value},failAttendance(value){rejectAttendance=value},
   from(table){
    const filters={};let patch=null;
@@ -37,6 +41,7 @@ function mockDatabase(){
      let result;
      if(table==='usuarios')result={data:[user]};
      else if(table==='empresas')result={data:{nome:'Empresa de teste'}};
+     else if(table==='hermes_portfolio_scans')result={data:filters.empresa_id!=='company-a'?null:filters.processo_id==null?[scan]:filters.processo_id===scan.processo_id?scan:null};
      else if(table==='crm_judicial_snapshots')result={data:[]};
      else if(table==='processos'&&patch){
       writes.push({filters:{...filters},patch});
@@ -55,7 +60,7 @@ function mockDatabase(){
 // JSDOM does not implement the browser's top layer. Model only open/close here;
 // the test still exercises the real clicks, forms, async results and persistence payloads.
 test('portfolio actions open immediately, save the correct record and retain failures in the dialog',async()=>{
- const dom=new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>',{url:'http://localhost/'});
+ const dom=new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>',{url:'http://localhost/',pretendToBeVisual:true});
  const old={window:global.window,document:global.document,HTMLElement:global.HTMLElement,self:global.self,fetch:global.fetch};
  Object.assign(global,{window:dom.window,self:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
  dom.window.HTMLDialogElement.prototype.showModal=function(){this.open=true};
@@ -138,6 +143,21 @@ test('portfolio actions open immediately, save the correct record and retain fai
   const cancel=new dom.window.Event('cancel',{cancelable:true});
   await act(async()=>dialog().dispatchEvent(cancel));
   assert.equal(dialog(),null);
+  let externalCalls=0;
+  global.fetch=async()=>{externalCalls++;throw Error('Andamentos deve usar somente o histórico salvo')};
+  assert.match(document.querySelector('.lx-process-record').textContent,/Leitura parcial/);
+  assert.match(second.textContent,/Pendente de leitura/);
+  await click(button('Andamentos',document.querySelector('.lx-process-record')));
+  assert.match(dialog().textContent,/Andamentos do processo/);
+  assert.match(dialog().textContent,/07\/12\/2026, 12:30/);
+  assert.match(dialog().textContent,/Publicação salva pelo Hermes/);
+  db.replaceScan({state:'unavailable',djen_ok:false});
+  await act(async()=>document.dispatchEvent(new dom.window.Event('visibilitychange')));
+  assert.match(dialog().textContent,/Fontes indisponíveis/);
+  assert.match(dialog().textContent,/Publicação salva pelo Hermes/);
+  assert.equal(externalCalls,0);
+  await act(async()=>db.history.at(-1).done({data:[]}));
+  await click(button('Fechar',dialog()));
   // Reproduce the reported screen: empty DJEN + unavailable DataJud, but four saved attendances.
   global.fetch=async()=>new Response(JSON.stringify({ok:true,items:[],partial:true,sourceStatus:{djen:'ok',datajud:'unavailable'},
    sourceErrors:{datajud:'A função regional não foi encontrada.'}}),{status:200});

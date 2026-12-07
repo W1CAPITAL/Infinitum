@@ -20,6 +20,7 @@ import {validCnj,requestCnjCorrection} from '../lib/infinitum-integral.mjs';
 import PortfolioDialog from './portfolio-dialog';
 import JudicialConsultationResult,{JudicialEvents} from './judicial-consultation-result';
 import {loadPortfolioHistory} from '../lib/portfolio-history.mjs';
+import HermesPortfolioReading,{HermesReadingSummary,useHermesReadings} from './hermes-portfolio-reading';
 import {responsibleDisplay,processStatus} from '../lib/lexis-operations.mjs';
 import {classifyLexisReturn} from '../lib/lexis-return-kpis.mjs';
 import {fetchLexisAttendanceRows} from '../lib/lexis-attendance-report-data.mjs';
@@ -119,6 +120,8 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
  },[area,profile,loadDeadlinesFromProcessos,loadHearings]);
 
  const [portfolioView,setPortfolioView]=useState('processos');
+ const hermesEnabled=['cases','clients'].includes(area)&&portfolioView==='processos';
+ const {data:hermesByProcess,error:hermesError}=useHermesReadings(db,hermesEnabled?profile?.empresa_id:null);
  const [page,setPage]=useState(0),[type,setType]=useState('todos'),[draft,setDraft]=useState(''),[search,setSearch]=useState('');
  useEffect(()=>{if(typeof window==='undefined'||!['cases','clients'].includes(area))return;
   const params=new URLSearchParams(window.location.search);
@@ -203,6 +206,13 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   setSelected(row);setSelectedMode('atendimento');setAttendNote('');setNextDate(row.next_attendance||'');setConfirmed(false);setConsulted(null);
   void loadHistory(row,request);
  },[profile?.empresa_id,loadHistory]);
+ const openMovements=(row)=>{
+  if(!profile?.empresa_id)return;
+  consultController.current?.abort();
+  const request=++historyRequest.current;
+  setNotice('');setSelected(row);setSelectedMode('andamentos');setConsulted(null);setConsultBusy(false);
+  void loadHistory(row,request);
+ };
  const saveAttendance=async e=>{
   e.preventDefault();if(!selected||busy)return;
   if(attendNote.trim().length<3){setNotice('Descreva o atendimento realizado.');return}
@@ -454,6 +464,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
    
    <label>Responsável <select value={responsibleFilter} onChange={e=>{setResponsibleFilter(e.target.value);setPage(0)}}><option value="todos">Todos</option><option value="sem_responsavel">Sem responsável registrado</option>{responsibleOptions.map(value=><option key={value} value={value}>{responsibleDisplay(value,team)}</option>)}</select></label>
   </section>
+  {hermesError&&hermesByProcess&&<p className="inf-note" role="status">As leituras do Hermes serão atualizadas quando o histórico voltar a responder.</p>}
   {loading&&<p className="inf-note">Carregando todos os processos da organização em lotes automáticos...</p>}
   <section className="inf-portfolio-results"><div className="inf-work-list-heading"><h2>Carteira de processos</h2><span>{portfolioReady?total.toLocaleString('pt-BR')+' resultados':'Carregando carteira'}</span></div>
    <p>{area==='clients'?'Consulte os dados de contato e registre o atendimento. Cadastros sem identificação comum permanecem separados.':'Cada linha representa um processo real. Consulte o andamento oficial e gerencie a situação judicial.'}</p>
@@ -462,11 +473,12 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
     <table><thead><tr><th scope="col">Cliente / Processo</th><th scope="col">Situação</th><th scope="col">Responsável</th><th scope="col">Retorno ao cliente</th><th scope="col">Ações</th></tr></thead><tbody>
     {visibleRows.map(p=><tr className="lx-process-record" key={p.id}>
       <td data-label="Cliente / Processo"><div className="inf-portfolio-person"><Link className="inf-client-profile-link" href={'/gestao-integrada?processo='+encodeURIComponent(String(p.id))} title="Abrir ficha completa do cliente"><strong>{p.client_name||'Cliente não identificado'}</strong></Link><small>{p.process_number||'Sem número CNJ'}</small><small>{[p.tribunal,p.advogado].filter(Boolean).join(' · ')||'Tribunal e advogado não informados'}</small><small>{[p.phone,p.email].filter(Boolean).join(' · ')}</small></div></td>
-      <td data-label="Situação"><span className={'lx-status lx-status--'+processStatus(p.status_detail).key}>{processStatus(p.status_detail).label}</span><small className="inf-portfolio-court">{p.court_status||'Sem andamento cadastrado'}</small><JudicialProfileFlags compact profile={p.judicialProfile}/>{p.next_deadline&&<small className="inf-portfolio-court">Prazo judicial cadastrado (não verificado): {DATE_LABEL(p.next_deadline)}</small>}</td>
+      <td data-label="Situação"><span className={'lx-status lx-status--'+processStatus(p.status_detail).key}>{processStatus(p.status_detail).label}</span><small className="inf-portfolio-court">{p.court_status||'Sem andamento cadastrado'}</small><JudicialProfileFlags compact profile={p.judicialProfile}/>{hermesEnabled&&<HermesReadingSummary compact scan={hermesByProcess?.get(String(p.id))} error={hermesError} loading={!hermesByProcess}/>}{p.next_deadline&&<small className="inf-portfolio-court">Prazo judicial cadastrado (não verificado): {DATE_LABEL(p.next_deadline)}</small>}</td>
       <td data-label="Responsável">{responsibleDisplay(p.last_responsible,team)}</td>
       <td data-label="Retorno ao cliente"><strong>{DATE_LABEL(p.next_attendance)}</strong><small className="inf-portfolio-court"><span className={'lx-status lx-status--'+classifyLexisReturn(p,todayBrazil()).status}>{classifyLexisReturn(p,todayBrazil()).label}</span></small><small className="inf-portfolio-court">Último atendimento: {DATE_LABEL(p.last_attendance)}</small></td>
       <td data-label="Ações"><div className="inf-portfolio-actions">
         <button className="inf-btn primary" type="button" disabled={busy} onClick={()=>attend(p)}><ClipboardList size={15}/> Registrar atendimento</button>
+        <button className="inf-btn" type="button" onClick={()=>openMovements(p)}><History size={15}/> Andamentos</button>
         <button className="inf-btn" type="button" onClick={()=>consult(p)} disabled={busy||consultBusy||!normalizedCnj(p.process_number)}><Gavel size={15}/> Consultar</button>
         <Link className="inf-btn" href={'/gestao-integrada?processo='+encodeURIComponent(String(p.id))}><Users size={15}/> Ficha do cliente</Link>
         <details className="inf-row-menu"><summary aria-label="Ações do processo">Mais ações</summary><div className="inf-row-menu-items">
@@ -509,11 +521,12 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
     ))}
    </div>{mode==='processo'&&<><p className="inf-note">O retorno ao cliente é a data combinada para novo contato. Ele não é um prazo da Justiça.</p><details className="inf-panel" open={Boolean(editing.next_deadline)}><summary>Prazo judicial (opcional)</summary><p>Preencha somente quando houver uma data processual. A data cadastrada não substitui a conferência da intimação oficial.</p><label>Data do prazo judicial<input type="date" value={form.proximo_prazo||''} onChange={e=>setForm(old=>({...old,proximo_prazo:e.target.value}))}/></label></details></>}</fieldset><div className="inf-row-end lx-dialog-actions"><button type="submit" className="inf-btn primary" disabled={busy}>{busy?'Salvando...':'Salvar alterações'}</button><button type="button" className="inf-btn" disabled={busy} onClick={closeAction}>Cancelar</button></div></form>
   </PortfolioDialog>}
-  {selected&&<PortfolioDialog title={selectedMode==='atendimento'?'Registrar atendimento':'Consulta oficial'} busy={busy} notice={notice} onClose={closeAction}>
+  {selected&&<PortfolioDialog title={({atendimento:'Registrar atendimento',andamentos:'Andamentos do processo',consulta:'Nova consulta oficial'})[selectedMode]} busy={busy} notice={notice} onClose={closeAction}>
    <p><strong>{selected.client_name||selected.process_number}</strong></p>
    <p>Último: {DATE_LABEL(selected.last_attendance)} · Próximo retorno ao cliente: {DATE_LABEL(selected.next_attendance)} · Responsável: <strong>{responsibleDisplay(selected.last_responsible,team)}</strong></p>
+   <p><strong>CNJ: {selected.process_number||'Sem número cadastrado'}</strong></p>
+   <HermesPortfolioReading key={selected.id} db={db} companyId={profile.empresa_id} processId={selected.id}/>
    {selectedMode==='consulta'&&<>
-    <p><strong>CNJ: {selected.process_number}</strong></p>
     <p>DJEN: {consultRange.start&&consultRange.end?'publicações de '+DATE_LABEL(consultRange.start)+' a '+DATE_LABEL(consultRange.end):'pesquisa por CNJ em todo o histórico disponível na API oficial'}. DataJud: movimentações do índice público, independentemente da data escolhida para o DJEN.</p>
     <form className="lx-consult-range" onSubmit={e=>{e.preventDefault();if(Boolean(consultRange.start)!==Boolean(consultRange.end)){setNotice('Informe as duas datas ou deixe ambas vazias para buscar todo o histórico.');return}consult(selected,consultRange)}}>
      <fieldset disabled={consultBusy}><div className="inf-fields">
@@ -542,7 +555,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
     {!history.length&&!historyErrors.length&&<p>Nenhum atendimento registrado para este processo.</p>}
    </section>}
    {!historyLoading&&officialHistory.length>0&&<JudicialEvents key={'saved-'+selected.id} items={officialHistory} title="Histórico judicial salvo (consultas anteriores)"/>}
-   {selectedMode==='consulta'&&<div className="lx-dialog-actions"><button type="button" className="inf-btn" onClick={closeAction}>Fechar</button></div>}
+   {selectedMode!=='atendimento'&&<div className="lx-dialog-actions"><button type="button" className="inf-btn" onClick={closeAction}>Fechar</button></div>}
   </PortfolioDialog>}
  </main>;
 }
