@@ -1,9 +1,8 @@
 -- Aplicar no Supabase principal W1 (segjskjlbeydlljnefai).
+-- Mantém o overload anterior de 5 argumentos para versões já publicadas.
 -- A classificação e o atendimento são gravados na mesma transação.
 -- O score e a justificativa integram o snapshot de idempotência: um retry
 -- igual não duplica a avaliação; um retry alterado é recusado.
-
-drop function if exists public.infinitum_registrar_atendimento(bigint,text,date,boolean,uuid);
 
 create function public.infinitum_registrar_atendimento(
  p_processo_id bigint,
