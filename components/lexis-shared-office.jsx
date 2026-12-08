@@ -183,6 +183,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
  },[db,profile?.empresa_id,area]);
  useEffect(()=>{load()},[load]);
  const filteredRows=useMemo(()=>filterPortfolioRows(rows,{query:search,type,status:activeFilter,responsible:responsibleFilter}),[rows,search,type,activeFilter,responsibleFilter]);
+ const hermesMetrics=useMemo(()=>{const scans=Object.values(hermesByProcess);return {total:scans.length,ready:scans.filter(x=>x.state==='ready').length,partial:scans.filter(x=>x.state==='partial').length,unavailable:scans.filter(x=>x.state==='unavailable'||x.state==='scanning').length,missing:Math.max(0,rows.length-scans.length)}},[hermesByProcess,rows]);
  const responsibleOptions=useMemo(()=>[...new Set(rows.map(x=>x.last_responsible).filter(Boolean))].sort((a,b)=>responsibleDisplay(a,team).localeCompare(responsibleDisplay(b,team),'pt-BR')),[rows,team]);
  const total=filteredRows.length;
  const [pageSize,setPageSize]=useState(PAGE),[browseMode,setBrowseMode]=useState('continuo');
@@ -452,6 +453,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   <div className="inf-portfolio-desk"><div className="lx-toolbar inf-portfolio-view" aria-label="Visão da carteira"><button className={'inf-btn '+(portfolioView==='processos'?'primary':'')} type="button" aria-pressed={portfolioView==='processos'} onClick={()=>setPortfolioView('processos')}>Processos e clientes vinculados</button><button className={'inf-btn '+(portfolioView==='historicos'?'primary':'')} type="button" aria-pressed={portfolioView==='historicos'} onClick={()=>setPortfolioView('historicos')}>Cadastros históricos</button></div>
   {portfolioView==='historicos'?<InfinitumLegacyClients db={db} profile={profile} team={team}/>:<>
   <div className="inf-grid"><Summary title={area==='clients'?'Cadastros vinculados':'Processos carregados'} count={portfolioReady?rows.length:null} href={area==='clients'?'/clientes':'/processos'}/><Summary title="Resultados do filtro" count={portfolioReady?total:null} href="/processos"/><Summary title="Membros da organização" count={team.length} href="/relatorios"/></div>
+  <div className="inf-grid" aria-label="Resumo do monitoramento Hermes"><Summary title="Hermes monitorados" count={hermesMetrics.total} href="/processos"/><Summary title="Leitura completa" count={hermesMetrics.ready} href="/processos"/><Summary title="Leitura parcial" count={hermesMetrics.partial} href="/processos"/><Summary title="Indisponíveis / em análise" count={hermesMetrics.unavailable+hermesMetrics.missing} href="/processos"/></div>
   <div className="workbench-portfolio-segments" role="group" aria-label="Situação da carteira">{[['em_andamento','Em andamento'],['suspenso','Suspensos'],['encerrado','Encerrados'],['excluido','Arquivados'],['todos','Todos']].map(([id,label])=><button key={id} type="button" aria-pressed={activeFilter===id} onClick={()=>{setActiveFilter(id);setPage(0)}}>{label}</button>)}</div>
   <section className="inf-portfolio-controls"><h2><Search size={18}/> Localizar processo ou cliente</h2>
    <form className="inf-row-end" style={{justifyContent:'flex-start',gap:10,flexWrap:'wrap'}} onSubmit={e=>{e.preventDefault();setPage(0);setSearch(draft.trim())}}>
@@ -519,7 +521,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
     ))}
    </div>{mode==='processo'&&<><p className="inf-note">O retorno ao cliente é a data combinada para novo contato. Ele não é um prazo da Justiça.</p><details className="inf-panel" open={Boolean(editing.next_deadline)}><summary>Prazo judicial (opcional)</summary><p>Preencha somente quando houver uma data processual. A data cadastrada não substitui a conferência da intimação oficial.</p><label>Data do prazo judicial<input type="date" value={form.proximo_prazo||''} onChange={e=>setForm(old=>({...old,proximo_prazo:e.target.value}))}/></label></details></>}</fieldset><div className="inf-row-end lx-dialog-actions"><button type="submit" className="inf-btn primary" disabled={busy}>{busy?'Salvando...':'Salvar alterações'}</button><button type="button" className="inf-btn" disabled={busy} onClick={closeAction}>Cancelar</button></div></form>
   </PortfolioDialog>}
-  {selected&&<PortfolioDialog title={selectedMode==='atendimento'?'Registrar atendimento':'Consulta oficial'} busy={busy} notice={notice} onClose={closeAction}>
+  {selected&&<PortfolioDialog title={selectedMode==='atendimento'?'Registrar atendimento':selectedMode==='hermes'?'Andamentos e leituras Hermes':'Consulta oficial'} busy={busy} notice={notice} onClose={closeAction}>
    <p><strong>{selected.client_name||selected.process_number}</strong></p>
    <p>Último: {DATE_LABEL(selected.last_attendance)} · Próximo retorno ao cliente: {DATE_LABEL(selected.next_attendance)} · Responsável: <strong>{responsibleDisplay(selected.last_responsible,team)}</strong></p>
    {selectedMode==='hermes'&&<>
