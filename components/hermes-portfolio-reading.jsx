@@ -79,6 +79,9 @@ export default function HermesPortfolioReading({db,companyId,processId}){
      {scan.last_djen_publication_at&&<p>Última publicação salva em {day(scan.last_djen_publication_at)}</p>}</section>
    </div>
    {scan.last_court_movement_at&&<p>Última movimentação registrada pelo tribunal em {day(scan.last_court_movement_at)}.</p>}
+    {(scan.datajud_indexed_at||scan.datajud_updated_at)&&<p>Índice DataJud: {scan.datajud_indexed_at?dateTime(scan.datajud_indexed_at):'sem data de indexação'} · atualização da fonte: {scan.datajud_updated_at?dateTime(scan.datajud_updated_at):'não informada'}</p>}
+    {scan.tribunal_api_ok&&<p>Conector do tribunal: {scan.tribunal_api_source||'verificado'} · {scan.tribunal_api_checked_at?dateTime(scan.tribunal_api_checked_at):'data não informada'}</p>}
+    {scan.source_errors&&Object.entries(scan.source_errors).filter(([,value])=>value).map(([source,value])=><p key={source} className="lx-source-error" role="status">{source}: {String(value)}</p>)}
    <p>{events.length===1?'1 registro salvo':events.length+' registros salvos'} nesta leitura.</p>
    {findings.length>0&&<details><summary>Resumo da análise</summary><dl>{findings.map(([label,value])=><div key={label}><dt><strong>{label}</strong></dt><dd>{value}</dd></div>)}</dl></details>}
    {events.length>0?<JudicialEvents items={events} title="Movimentações e publicações salvas pelo Hermes"/>:<p>Nenhum evento disponível na leitura salva.</p>}
