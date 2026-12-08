@@ -35,6 +35,7 @@ import './lexis-operator-views.css';
 import './lexis-dashboard.css';
 import './lexis-intelligence.css';
 import './lexis-process-intelligence.css';
+import './infinitum-conflict-rating.css';
 // Vídeo permanece restrito ao login; a camada de temas é aplicada por último no CRM.
 import './infinitum-login-video.css';
 import './infinitum-dual-themes.css';

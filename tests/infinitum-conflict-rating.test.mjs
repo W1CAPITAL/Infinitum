@@ -15,14 +15,14 @@ test('only integer conflict scores between zero and one hundred are accepted',()
 });
 test('client ficha exposes emoji selection, mouse guidance, audit history and the slider',()=>{
  const ui=readFileSync(new URL('../components/infinitum-conflict-rating.jsx',import.meta.url),'utf8');
- assert.match(ui,/type="range"/);assert.match(ui,/min="0"/);assert.match(ui,/max="100"/);assert.match(ui,/title=\{/);
- assert.match(ui,/infinitum_registrar_nivel_conflito/);assert.match(ui,/Motivo objetivo/);assert.match(ui,/assessed_by_name/);
+ const picker=readFileSync(new URL('../components/infinitum-conflict-score-picker.jsx',import.meta.url),'utf8');
+ assert.match(picker,/type="range"/);assert.match(picker,/min="0"/);assert.match(picker,/max="100"/);assert.match(picker,/title=\{/);
+ assert.match(ui,/infinitum_registrar_nivel_conflito/);assert.match(picker,/Justificativa objetiva/);assert.match(ui,/assessed_by_name/);
 });
 test('the client statement PDF contains the current score, category, reason and assessor',()=>{
  const pdf=readFileSync(new URL('../lib/executive-pdf.mjs',import.meta.url),'utf8');
  assert.match(pdf,/Nível de conflituosidade no atendimento/);assert.match(pdf,/conflictHistory/);assert.match(pdf,/assessed_by_name/);assert.match(pdf,/note/);
 });
-
 test('conflict assessment migration enforces company isolation and append-only writes',()=>{
  const sql=readFileSync(new URL('../supabase/migrations/20261208160000_infinitum_avaliacoes_conflito.sql',import.meta.url),'utf8');
  assert.match(sql,/enable row level security/i);

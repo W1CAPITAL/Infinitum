@@ -31,7 +31,7 @@ test('client statement data loads the company-scoped conflict history and comple
  const assessment={id:'assessment-1',empresa_id:company,client_ref:client.id,client_name:'Cliente teste',score:75,note:'Divergências recorrentes registradas em atendimento.',assessed_by_name:'Operadora',created_at:'2026-12-08T10:00:00Z'};
  const db={from(table){
   const filters={},orders=[];let columns='';
-  const q={select(value){columns=value;return q},eq(key,value){filters[key]=value;return q},order(key){orders.push(key);return q},range(){calls.push({table,columns,filters:{...filters},orders});return Promise.resolve({data:table==='hermes_portfolio_scans'?[scan]:table==='infinitum_avaliacoes_conflito'?[assessment]:[],error:null})}};
+  const q={select(value){columns=value;return q},eq(key,value){filters[key]=value;return q},in(key,value){filters[key]=value;return q},order(key){orders.push(key);return q},range(){calls.push({table,columns,filters:{...filters},orders});return Promise.resolve({data:table==='hermes_portfolio_scans'?[scan]:table==='infinitum_avaliacoes_conflito'?[assessment]:[],error:null})}};
   return q;
  }};
  const data=await loadClientStatementData(db,company,client);
@@ -39,6 +39,6 @@ test('client statement data loads the company-scoped conflict history and comple
  assert.equal(data.scans.length,1);assert.equal(data.scans[0].state,'partial');
  assert.equal(data.scans[0].datajud_ok,false);assert.equal(data.scans[0].djen_ok,true);
  assert.equal(data.scans[0].source_errors.datajud,'HTTP 429');
- assert.ok(calls.some(x=>x.table==='infinitum_avaliacoes_conflito'&&x.filters.empresa_id===company&&x.filters.client_ref===client.id));
+ assert.ok(calls.some(x=>x.table==='infinitum_avaliacoes_conflito'&&x.filters.empresa_id===company&&Array.isArray(x.filters.client_ref)&&x.filters.client_ref.includes(client.id)));
  assert.ok(calls.some(x=>x.table==='hermes_portfolio_scans'&&x.columns.includes('source_errors')&&x.columns.includes('tribunal_api_checked_at')));
 });
