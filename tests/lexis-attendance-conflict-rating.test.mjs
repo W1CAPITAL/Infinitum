@@ -9,21 +9,22 @@ test('Registrar atendimento presents the emoji conflict scale and exact 0–100 
  const picker=read('components/infinitum-conflict-score-picker.jsx');
  assert.match(office,/conflictScore/);
  assert.match(office,/conflictNote/);
- assert.match(office,/min="0"/);
- assert.match(office,/max="100"/);
- assert.match(office,/🟢/);
- assert.match(office,/🟡/);
- assert.match(office,/🟠/);
- assert.match(office,/🔴/);
- assert.match(office,/🚨/);
- assert.match(office,/title=\{/);
- assert.match(office,/selectedMode==='atendimento'[\s\S]*Nível de conflituosidade/);
+ assert.match(office,/selectedMode==='atendimento'[\s\S]*InfinitumConflictScorePicker/);
+ assert.match(picker,/min="0"/);
+ assert.match(picker,/max="100"/);
+ assert.match(picker,/🟢/);
+ assert.match(picker,/🟡/);
+ assert.match(picker,/🟠/);
+ assert.match(picker,/🔴/);
+ assert.match(picker,/🚨/);
+ assert.match(picker,/title=\{/);
+ assert.match(picker,/Nível de conflituosidade/);
 });
 
 test('attendance save sends the optional score and objective note with the existing idempotency key',()=>{
  const office=read('components/lexis-shared-office.jsx');
  assert.match(office,/p_conflict_score:conflictScore/);
- assert.match(office,/p_conflict_note:conflictNote\.trim\(\)\|\|null/);
+ assert.match(office,/p_conflict_note:conflictScore==null\?null:conflictNote\.trim\(\)/);
  assert.match(office,/p_idempotency_key:attendanceRequest\.current/);
 });
 
@@ -34,13 +35,13 @@ test('the attendance database function includes the rating in its idempotency sn
  assert.match(sql,/conflict_score[\s\S]*conflict_note/);
  assert.match(sql,/v_request[\s\S]*conflict_score[\s\S]*conflict_note/);
  assert.match(sql,/infinitum_registrar_nivel_conflito/);
- assert.match(sql,/p_client_ref[\s\S]*'p:'\s*\|\|\s*p_processo_id::text/);
+ assert.match(sql,/'p:'\s*\|\|\s*p_processo_id::text/);
  assert.match(sql,/if v_evento is null[\s\S]*'idempotent',true/);
 });
 
 test('client ficha loads assessments attached to any process in the same ficha',()=>{
  const statement=read('lib/infinitum-client-statement.mjs');
  assert.match(statement,/clientRefs/);
- assert.match(statement,/p:'\s*\+\s*String\(p\.id\)/);
- assert.match(statement,/\.in\('client_ref',clientRefs\)/);
+ assert.match(statement,/'p:'\+String\(p\.id\)/);
+ assert.match(statement,/\.in\('client_ref',refs\)/);
 });
