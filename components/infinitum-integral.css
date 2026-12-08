@@ -35,3 +35,45 @@
 .ii-source-details{border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);padding-top:8px;font-size:.8rem;opacity:.88}.ii-source-details summary{cursor:pointer}.ii-source-details p{margin:5px 0}.ii-source-note{display:block;font-size:.78rem;opacity:.8;margin-top:8px}.ii-profile-record .ii-sale-heading>strong:last-child{font-variant-numeric:tabular-nums}.ii-profile-record .ii-sale-item .ii-detail{gap:8px}
 
 .ii-identity-review{border-left:3px solid #842947}.ii-identity-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.ii-identity-head h3{margin:0}.ii-identity-head span,.ii-identity-marker{color:#a64b68;font-weight:600}.ii-identity-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent);flex-wrap:wrap}.ii-identity-item p{font-size:.82rem;margin:4px 0}.ii-identity-actions{display:flex;gap:6px;flex-wrap:wrap}.ii-identity-conflict{font-weight:600;color:#b44c50}.ii-identity-confirm{padding:12px;margin-top:12px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:8px;display:grid;gap:8px}.ii-identity-confirm label{display:grid;gap:5px}.ii-identity-confirm textarea{width:100%;min-height:64px}.ii-directory-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+
+.ii-conflict-hero{display:inline-flex;align-items:center;gap:7px;margin:7px 0 0;padding:8px 12px;border:1px solid #e6d6dc;border-radius:999px;background:#fbf6f8;color:#5f2a3b;font-size:12px;font-weight:750;cursor:pointer}
+.ii-conflict-hero:hover{background:#f4e9ee;border-color:#cbaeb9}
+.ii-conflict-summary{display:grid;gap:8px}
+.ii-conflict-summary>strong{font-size:19px;color:#402b35}
+.ii-conflict-summary>small{color:#786b72}
+.ii-conflict-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.ii-conflict-heading h3{margin:0 0 5px}
+.ii-conflict-heading p{margin:0;max-width:780px}
+.ii-conflict-current{display:grid;justify-items:end;gap:3px;min-width:115px}
+.ii-conflict-current strong{font-size:21px;white-space:nowrap}
+.ii-conflict-current span{font-size:12px;color:#6b5c63}
+.ii-conflict-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.ii-conflict-option{display:grid;justify-items:center;gap:4px;min-height:92px;padding:10px 6px;border:1px solid #e6dfe2;border-radius:12px;background:#fff;color:#342a30;cursor:pointer}
+.ii-conflict-option>span{font-size:23px;line-height:1.2}
+.ii-conflict-option strong{font-size:12px}
+.ii-conflict-option small{font-size:11px;color:#786b72}
+.ii-conflict-option:hover,.ii-conflict-option:focus-visible{border-color:#a66b80;background:#fbf5f8;outline:2px solid #e8d6de;outline-offset:1px}
+.ii-conflict-option.is-selected{border-color:#7b2745;background:#f7edf1;box-shadow:inset 0 0 0 1px #7b2745}
+.ii-conflict-slider{display:grid;gap:7px;margin:14px 0}
+.ii-conflict-slider>label,.ii-conflict-note{font-size:12px;font-weight:750;color:#493a42}
+.ii-conflict-value{display:flex;align-items:center;gap:9px}
+.ii-conflict-value strong{font-size:20px}
+.ii-conflict-value span{font-size:12px;color:#6b5c63}
+.ii-conflict-slider input[type=range]{width:100%;accent-color:#7b2745;cursor:pointer}
+.ii-conflict-scale{display:flex;justify-content:space-between;color:#81747b;font-size:11px}
+.ii-conflict-guidance{margin:3px 0 0;padding:9px 11px;border-radius:9px;background:#f8f5f6;color:#64565e;font-size:12px}
+.ii-conflict-note{display:grid;gap:6px;margin-top:14px}
+.ii-conflict-note textarea{width:100%;min-height:84px;padding:10px;border:1px solid #ddd3d8;border-radius:9px;resize:vertical;font:inherit;font-size:13px}
+.ii-conflict-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ii-conflict-history-item{display:grid;gap:4px;padding:11px 0;border-bottom:1px solid #eee6ea}
+.ii-conflict-history-item:last-child{border-bottom:0}
+.ii-conflict-history-item small{color:#7d7077}
+.ii-conflict-history-item p{margin:2px 0 0}
+@media(max-width:700px){
+ .ii-conflict-heading{display:grid}
+ .ii-conflict-current{justify-items:start}
+ .ii-conflict-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ii-conflict-option:last-child{grid-column:1/-1}
+ .ii-conflict-scale{font-size:10px}
+}
