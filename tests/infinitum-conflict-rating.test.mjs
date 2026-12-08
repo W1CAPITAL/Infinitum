@@ -22,3 +22,13 @@ test('the client statement PDF contains the current score, category, reason and 
  const pdf=readFileSync(new URL('../lib/executive-pdf.mjs',import.meta.url),'utf8');
  assert.match(pdf,/Nível de conflituosidade no atendimento/);assert.match(pdf,/conflictHistory/);assert.match(pdf,/assessed_by_name/);assert.match(pdf,/note/);
 });
+
+test('conflict assessment migration enforces company isolation and append-only writes',()=>{
+ const sql=readFileSync(new URL('../supabase/migrations/20261208160000_infinitum_avaliacoes_conflito.sql',import.meta.url),'utf8');
+ assert.match(sql,/enable row level security/i);
+ assert.match(sql,/empresa_id = public\.get_user_empresa_id\(\)/);
+ assert.match(sql,/security definer/i);
+ assert.match(sql,/auth\.uid\(\)/);
+ assert.match(sql,/grant select on public\.infinitum_avaliacoes_conflito to authenticated/i);
+ assert.match(sql,/revoke all on public\.infinitum_avaliacoes_conflito from anon, authenticated/i);
+});
