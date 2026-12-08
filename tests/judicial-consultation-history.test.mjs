@@ -17,6 +17,7 @@ function database({company='org-a',rowCompany='org-a',activityFailure=false,snap
     if(table==='processos')result={data:filters.empresa_id===rowCompany?[{id:101}]:[]};
     if(table==='tarefas_realizadas')result=activityFailure?{error:{message:'Histórico indisponível'}}:{data:Array.from({length:4},(_,id)=>({id,descricao:'Atendimento salvo'}))};
     if(table==='crm_judicial_snapshots')result=snapshotFailure?{error:{message:'Cache indisponível'}}:{data:[{process_number:number,source:'datajud',checked_at:'2026-11-09',payload:{ok:true,court:'TJMG',items:[{id:'dj-1',source:'DataJud',date:'2026-11-01',title:'Movimento salvo'}]}}]};
+     if(table==='hermes_portfolio_scans')result={data:[]};
     return Promise.resolve(result).then(resolve,reject);
    }
   };return q}
@@ -32,7 +33,7 @@ test('consultation history loads four saved attendances plus verified court move
  const result=await loadPortfolioHistory({db,companyId:'org-a',processId:101,number});
  assert.equal(result.activities.length,4);assert.equal(result.officialItems.length,1);
  assert.equal(result.officialItems[0].savedAt,'2026-11-09');
- assert.deepEqual(db.queries.map(q=>q.filters),[{empresa_id:'org-a',processo_id:101},{empresa_id:'org-a',process_number:number}]);
+ assert.deepEqual(db.queries.map(q=>q.filters),[{empresa_id:'org-a',processo_id:101},{empresa_id:'org-a',process_number:number},{empresa_id:'org-a',processo_id:101}]);
 });
 test('a failure in saved judicial history does not hide the attendance history',async()=>{
  const result=await loadPortfolioHistory({db:database({snapshotFailure:true}),companyId:'org-a',processId:101,number});
