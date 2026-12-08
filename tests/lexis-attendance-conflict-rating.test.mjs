@@ -6,6 +6,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
 test('Registrar atendimento presents the emoji conflict scale and exact 0–100 slider in the same form',()=>{
  const office=read('components/lexis-shared-office.jsx');
+ const picker=read('components/infinitum-conflict-score-picker.jsx');
  assert.match(office,/conflictScore/);
  assert.match(office,/conflictNote/);
  assert.match(office,/min="0"/);
