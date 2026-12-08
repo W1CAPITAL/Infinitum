@@ -127,13 +127,14 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   if(cnj){setPortfolioView('processos');setType('numero');setSearch(cnj);setDraft(cnj);setActiveFilter('todos');setPage(0)}
  },[area]);
  const [selected,setSelected]=useState(null),[history,setHistory]=useState([]),[attendNote,setAttendNote]=useState(''),[nextDate,setNextDate]=useState('');
+ const [hermesByProcess,setHermesByProcess]=useState({}),[hermesScan,setHermesScan]=useState(null),[hermesItems,setHermesItems]=useState([]);
  const [confirmed,setConfirmed]=useState(false),[consulted,setConsulted]=useState(null);
  const historyRequest=useRef(0),consultController=useRef(null),attendanceRequest=useRef('');
  const [historyLoading,setHistoryLoading]=useState(false);
  const [officialHistory,setOfficialHistory]=useState([]),[historyErrors,setHistoryErrors]=useState([]);
  const [consultBusy,setConsultBusy]=useState(false),[consultRange,setConsultRange]=useState(recentPeriod);
  useEffect(()=>()=>{historyRequest.current++;consultController.current?.abort()},[]);
- const closeAction=()=>{if(busy)return;historyRequest.current++;consultController.current?.abort();attendanceRequest.current='';setSelected(null);setEditing(null);setCreating(false);setConsulted(null);setHistory([]);setOfficialHistory([]);setHistoryErrors([]);setHistoryLoading(false);setConsultBusy(false)};
+ const closeAction=()=>{if(busy)return;historyRequest.current++;consultController.current?.abort();attendanceRequest.current='';setSelected(null);setEditing(null);setCreating(false);setConsulted(null);setHistory([]);setOfficialHistory([]);setHermesScan(null);setHermesItems([]);setHistoryErrors([]);setHistoryLoading(false);setConsultBusy(false)};
  const [period,setPeriod]=useState('mes'),[scope,setScope]=useState('empresa'),[attendance,setAttendance]=useState([]),[reportTotal,setReportTotal]=useState(0);
  const [reportBusy,setReportBusy]=useState(false),[teamStats,setTeamStats]=useState([]),[selectedMode,setSelectedMode]=useState('atendimento');
  useEffect(()=>{
@@ -165,14 +166,18 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   try{
    // Carrega a carteira inteira em páginas estáveis do banco. A paginação visual é local:
    // pesquisar, filtrar e trocar de página não dispara novas consultas nem oculta registros.
-   const data=await fetchCompanyRows(db,'processos',PROCESS_FIELDS,profile.empresa_id,{pageSize:500,maxRows:20000});
+   const [data,scans]=await Promise.all([
+    fetchCompanyRows(db,'processos',PROCESS_FIELDS,profile.empresa_id,{pageSize:500,maxRows:20000}),
+    fetchCompanyRows(db,'hermes_portfolio_scans','empresa_id,processo_id,state,attempted_at,checked_at,datajud_ok,djen_ok,last_datajud_movement_at,last_djen_publication_at,source_errors,events,findings,tribunal_api_ok,tribunal_api_source,tribunal_api_checked_at',profile.empresa_id,{pageSize:500,maxRows:20000,orderBy:'processo_id'}).catch(error=>{setNotice('Carteira carregada; leituras Hermes indisponíveis: '+error.message);return []})
+   ]);
+   setHermesByProcess(Object.fromEntries(scans.map(scan=>[String(scan.processo_id),scan])));
    // Ordena por atualização quando há data; empates preservam a ordem estável por ID do fetch.
    const mapped=data.map(mapLexisProcess).sort((a,b)=>
     String(b.updated_at||'').localeCompare(String(a.updated_at||''))
    );
    setRows(mapped);setPage(0);setPortfolioReady(true);
   }catch(e){
-   setRows([]);setPage(0);
+   setRows([]);setPage(0);setHermesByProcess({});
    setNotice('Carteira não carregada por completo: '+e.message);
   }finally{setLoading(false)}
  },[db,profile?.empresa_id,area]);
@@ -188,13 +193,17 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
  const visibleRows=browseMode==='continuo'?sortedRows.slice(0,(currentPage+1)*pageSize):sortedRows.slice(currentPage*pageSize,(currentPage+1)*pageSize);
  const moreRows=useCallback(()=>setPage(p=>p+1),[]);
  const loadHistory=useCallback(async(row,request)=>{
-  setHistory([]);setOfficialHistory([]);setHistoryErrors([]);setHistoryLoading(true);
+  setHistory([]);setOfficialHistory([]);setHermesScan(null);setHermesItems([]);setHistoryErrors([]);setHistoryLoading(true);
   try{
    const result=await loadPortfolioHistory({db,companyId:profile.empresa_id,processId:row.id,number:normalizedCnj(row.process_number)});
-   if(request===historyRequest.current){setHistory(result.activities);setOfficialHistory(result.officialItems);setHistoryErrors(result.errors)}
+   if(request===historyRequest.current){setHistory(result.activities);setOfficialHistory(result.officialItems);setHermesScan(result.hermesScan);setHermesItems(result.hermesItems||[]);setHistoryErrors(result.errors)}
   }catch(e){if(request===historyRequest.current)setHistoryErrors(['Histórico não carregado: '+e.message])}
   finally{if(request===historyRequest.current)setHistoryLoading(false)}
  },[db,profile?.empresa_id]);
+ const openHermesHistory=useCallback(async(row)=>{
+  const request=++historyRequest.current;consultController.current?.abort();setEditing(null);setSelected(row);setSelectedMode('hermes');setConsulted(null);setNotice('');
+  void loadHistory(row,request);
+ },[loadHistory]);
  const attend=useCallback(async(row)=>{
   if(!profile?.empresa_id)return;
   const request=++historyRequest.current;
@@ -461,12 +470,13 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
    <div className="inf-portfolio-table" role="region" aria-label="Carteira de processos" tabIndex={0}>
     <table><thead><tr><th scope="col">Cliente / Processo</th><th scope="col">Situação</th><th scope="col">Responsável</th><th scope="col">Retorno ao cliente</th><th scope="col">Ações</th></tr></thead><tbody>
     {visibleRows.map(p=><tr className="lx-process-record" key={p.id}>
-      <td data-label="Cliente / Processo"><div className="inf-portfolio-person"><Link className="inf-client-profile-link" href={'/gestao-integrada?processo='+encodeURIComponent(String(p.id))} title="Abrir ficha completa do cliente"><strong>{p.client_name||'Cliente não identificado'}</strong></Link><small>{p.process_number||'Sem número CNJ'}</small><small>{[p.tribunal,p.advogado].filter(Boolean).join(' · ')||'Tribunal e advogado não informados'}</small><small>{[p.phone,p.email].filter(Boolean).join(' · ')}</small></div></td>
+      <td data-label="Cliente / Processo"><div className="inf-portfolio-person"><Link className="inf-client-profile-link" href={'/gestao-integrada?processo='+encodeURIComponent(String(p.id))} title="Abrir ficha completa do cliente"><strong>{p.client_name||'Cliente não identificado'}</strong></Link><small>{p.process_number||'Sem número CNJ'}</small><small>{[p.tribunal,p.advogado].filter(Boolean).join(' · ')||'Tribunal e advogado não informados'}</small><small>{[p.phone,p.email].filter(Boolean).join(' · ')}</small>{hermesByProcess[String(p.id)]&&<small className="inf-portfolio-court">Hermes · {String(hermesByProcess[String(p.id)].state||'sem estado').toUpperCase()} · {DATE_LABEL(hermesByProcess[String(p.id)].checked_at||hermesByProcess[String(p.id)].attempted_at)} · {(Array.isArray(hermesByProcess[String(p.id)].events)?hermesByProcess[String(p.id)].events.length:0)} eventos</small>}{!hermesByProcess[String(p.id)]&&<small className="inf-portfolio-court">Hermes · ainda sem leitura salva</small>}</div></td>
       <td data-label="Situação"><span className={'lx-status lx-status--'+processStatus(p.status_detail).key}>{processStatus(p.status_detail).label}</span><small className="inf-portfolio-court">{p.court_status||'Sem andamento cadastrado'}</small><JudicialProfileFlags compact profile={p.judicialProfile}/>{p.next_deadline&&<small className="inf-portfolio-court">Prazo judicial cadastrado (não verificado): {DATE_LABEL(p.next_deadline)}</small>}</td>
       <td data-label="Responsável">{responsibleDisplay(p.last_responsible,team)}</td>
       <td data-label="Retorno ao cliente"><strong>{DATE_LABEL(p.next_attendance)}</strong><small className="inf-portfolio-court"><span className={'lx-status lx-status--'+classifyLexisReturn(p,todayBrazil()).status}>{classifyLexisReturn(p,todayBrazil()).label}</span></small><small className="inf-portfolio-court">Último atendimento: {DATE_LABEL(p.last_attendance)}</small></td>
       <td data-label="Ações"><div className="inf-portfolio-actions">
         <button className="inf-btn primary" type="button" disabled={busy} onClick={()=>attend(p)}><ClipboardList size={15}/> Registrar atendimento</button>
+        <button className="inf-btn" type="button" onClick={()=>openHermesHistory(p)} disabled={busy||historyLoading}><History size={15}/> Andamentos</button>
         <button className="inf-btn" type="button" onClick={()=>consult(p)} disabled={busy||consultBusy||!normalizedCnj(p.process_number)}><Gavel size={15}/> Consultar</button>
         <Link className="inf-btn" href={'/gestao-integrada?processo='+encodeURIComponent(String(p.id))}><Users size={15}/> Ficha do cliente</Link>
         <details className="inf-row-menu"><summary aria-label="Ações do processo">Mais ações</summary><div className="inf-row-menu-items">
@@ -512,6 +522,18 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   {selected&&<PortfolioDialog title={selectedMode==='atendimento'?'Registrar atendimento':'Consulta oficial'} busy={busy} notice={notice} onClose={closeAction}>
    <p><strong>{selected.client_name||selected.process_number}</strong></p>
    <p>Último: {DATE_LABEL(selected.last_attendance)} · Próximo retorno ao cliente: {DATE_LABEL(selected.next_attendance)} · Responsável: <strong>{responsibleDisplay(selected.last_responsible,team)}</strong></p>
+   {selectedMode==='hermes'&&<>
+    <p><strong>Andamentos do processo · CNJ: {selected.process_number}</strong></p>
+    {hermesScan?<><section className="inf-panel"><h3>Última leitura do Hermes</h3>
+      <p>Estado: <strong>{String(hermesScan.state||'indisponível').toUpperCase()}</strong> · Tentativa: {DATE_LABEL(hermesScan.attempted_at)} · Leitura salva: {DATE_LABEL(hermesScan.checked_at)}</p>
+      <p>DataJud: <strong>{hermesScan.datajud_ok?'confirmado':'sem confirmação nesta leitura'}</strong> · DJEN: <strong>{hermesScan.djen_ok?'confirmado':'sem confirmação nesta leitura'}</strong></p>
+      <p>Último movimento DataJud: {DATE_LABEL(hermesScan.last_datajud_movement_at)} · Última publicação DJEN: {DATE_LABEL(hermesScan.last_djen_publication_at)}</p>
+      {hermesScan.tribunal_api_ok&&<p>Conector do tribunal: {hermesScan.tribunal_api_source||'confirmado'} · {DATE_LABEL(hermesScan.tribunal_api_checked_at)}</p>}
+      {hermesScan.source_errors&&Object.entries(hermesScan.source_errors).filter(([,v])=>v).map(([k,v])=><p key={k} className="lx-dialog-notice">{k}: {String(v)}</p>)}
+     </section>
+     {hermesScan.findings&&<section className="inf-panel"><h3>Resumo identificado</h3><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontFamily:'inherit'}}>{JSON.stringify(hermesScan.findings,null,2)}</pre></section>}</>:<p>Nenhuma leitura Hermes salva para este processo.</p>}
+    {hermesItems.length>0?<JudicialEvents items={hermesItems} title="Andamentos e publicações salvos pelo Hermes"/>:<p>Não há eventos válidos armazenados na última leitura.</p>}
+   </>}
    {selectedMode==='consulta'&&<>
     <p><strong>CNJ: {selected.process_number}</strong></p>
     <p>DJEN: {consultRange.start&&consultRange.end?'publicações de '+DATE_LABEL(consultRange.start)+' a '+DATE_LABEL(consultRange.end):'pesquisa por CNJ em todo o histórico disponível na API oficial'}. DataJud: movimentações do índice público, independentemente da data escolhida para o DJEN.</p>
