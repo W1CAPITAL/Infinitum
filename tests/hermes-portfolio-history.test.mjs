@@ -31,7 +31,7 @@ test('converte eventos persistidos pelo Hermes em andamentos oficiais, sem valid
  assert.equal(items[1].source,'DJEN');
  assert.equal(items[1].link,'https://comunica.pje.jus.br/consulta?hash=abc');
  assert.equal(items[2].link,undefined);
- assert.equal(items[0].savedAt,undefined);
+ assert.equal(items[0].savedAt,scan.checked_at);
 });
 
 test('carrega a última leitura Hermes usando somente o processo e a empresa autorizados',async()=>{
