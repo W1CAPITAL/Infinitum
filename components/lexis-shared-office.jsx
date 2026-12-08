@@ -21,6 +21,7 @@ import PortfolioDialog from './portfolio-dialog';
 import JudicialConsultationResult,{JudicialEvents} from './judicial-consultation-result';
 import {loadPortfolioHistory} from '../lib/portfolio-history.mjs';
 import HermesPortfolioReading,{HermesReadingSummary,useHermesReadings} from './hermes-portfolio-reading';
+import InfinitumConflictScorePicker from './infinitum-conflict-score-picker';
 import {responsibleDisplay,processStatus} from '../lib/lexis-operations.mjs';
 import {classifyLexisReturn} from '../lib/lexis-return-kpis.mjs';
 import {fetchLexisAttendanceRows} from '../lib/lexis-attendance-report-data.mjs';
@@ -130,13 +131,14 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   if(cnj){setPortfolioView('processos');setType('numero');setSearch(cnj);setDraft(cnj);setActiveFilter('todos');setPage(0)}
  },[area]);
  const [selected,setSelected]=useState(null),[history,setHistory]=useState([]),[attendNote,setAttendNote]=useState(''),[nextDate,setNextDate]=useState('');
+  const [conflictScore,setConflictScore]=useState(null),[conflictNote,setConflictNote]=useState('');
  const [confirmed,setConfirmed]=useState(false),[consulted,setConsulted]=useState(null);
  const historyRequest=useRef(0),consultController=useRef(null),attendanceRequest=useRef('');
  const [historyLoading,setHistoryLoading]=useState(false);
  const [officialHistory,setOfficialHistory]=useState([]),[historyErrors,setHistoryErrors]=useState([]);
  const [consultBusy,setConsultBusy]=useState(false),[consultRange,setConsultRange]=useState(recentPeriod);
  useEffect(()=>()=>{historyRequest.current++;consultController.current?.abort()},[]);
- const closeAction=()=>{if(busy)return;historyRequest.current++;consultController.current?.abort();attendanceRequest.current='';setSelected(null);setEditing(null);setCreating(false);setConsulted(null);setHistory([]);setOfficialHistory([]);setHistoryErrors([]);setHistoryLoading(false);setConsultBusy(false)};
+ const closeAction=()=>{if(busy)return;historyRequest.current++;consultController.current?.abort();attendanceRequest.current='';setSelected(null);setEditing(null);setCreating(false);setConsulted(null);setAttendNote('');setConflictScore(null);setConflictNote('');setHistory([]);setOfficialHistory([]);setHistoryErrors([]);setHistoryLoading(false);setConsultBusy(false)};
  const [period,setPeriod]=useState('mes'),[scope,setScope]=useState('empresa'),[attendance,setAttendance]=useState([]),[reportTotal,setReportTotal]=useState(0);
  const [reportBusy,setReportBusy]=useState(false),[teamStats,setTeamStats]=useState([]),[selectedMode,setSelectedMode]=useState('atendimento');
  useEffect(()=>{
@@ -203,7 +205,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   const request=++historyRequest.current;
   attendanceRequest.current=crypto.randomUUID();
   setEditing(null);setNotice('');
-  setSelected(row);setSelectedMode('atendimento');setAttendNote('');setNextDate(row.next_attendance||'');setConfirmed(false);setConsulted(null);
+  setSelected(row);setSelectedMode('atendimento');setAttendNote('');setConflictScore(null);setConflictNote('');setNextDate(row.next_attendance||'');setConfirmed(false);setConsulted(null);
   void loadHistory(row,request);
  },[profile?.empresa_id,loadHistory]);
  const openMovements=(row)=>{
@@ -217,18 +219,19 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
   e.preventDefault();if(!selected||busy)return;
   if(attendNote.trim().length<3){setNotice('Descreva o atendimento realizado.');return}
   if(nextDate&&!validDay(nextDate)){setNotice('Data do próximo retorno inválida.');return}
+   if(conflictScore!=null&&conflictNote.trim().length<5){setNotice('Informe uma justificativa objetiva de pelo menos 5 caracteres para a classificação.');return}
   if(!attendanceRequest.current){setNotice('Não foi possível identificar esta tentativa. Reabra o atendimento.');return}
   setBusy(true);setNotice('');
   try{
    const {data,error}=await db.rpc('infinitum_registrar_atendimento',{
     p_processo_id:selected.id,p_descricao:attendNote.trim(),p_proximo_retorno:nextDate||null,p_contato_confirmado:confirmed,
-    p_idempotency_key:attendanceRequest.current
+    p_idempotency_key:attendanceRequest.current,p_conflict_score:conflictScore,p_conflict_note:conflictScore==null?null:conflictNote.trim()
    });
    if(error||data?.ok!==true)throw Error(error?.message||'Atendimento não confirmado pelo banco.');
-   setNotice('Atendimento registrado: '+data.responsavel+' · '+DATE_LABEL(data.ultimo_atendimento)+' · próximo retorno '+DATE_LABEL(data.proximo_atendimento)+'.');
+   setNotice('Atendimento registrado: '+data.responsavel+' · '+DATE_LABEL(data.ultimo_atendimento)+' · próximo retorno '+DATE_LABEL(data.proximo_atendimento)+(conflictScore==null?'':' · conflituosidade '+conflictScore+'%')+'.');
    if(typeof window!=='undefined')window.dispatchEvent(new window.Event('lexis:attendance-registered'));
    historyRequest.current++;setHistoryLoading(false);setHistory([]);
-   setAttendNote('');attendanceRequest.current='';setSelected(null);await load();
+   setAttendNote('');setConflictScore(null);setConflictNote('');attendanceRequest.current='';setSelected(null);await load();
   }catch(e){setNotice('Não foi possível confirmar o registro. A tentativa foi preservada; confira o histórico antes de abrir outro atendimento. '+e.message)}
   finally{setBusy(false)}
  };
@@ -544,6 +547,7 @@ export default function LexisSharedOffice({area='dashboard',db,session}){
    </>}
    {selectedMode==='atendimento'&&<form onSubmit={saveAttendance}><fieldset disabled={busy}><div className="inf-fields">
     <label className="lx-field-wide">Resumo do atendimento realizado<textarea value={attendNote} onChange={e=>setAttendNote(e.target.value)} minLength={3} maxLength={3000} required/></label>
+     <InfinitumConflictScorePicker value={conflictScore} onChange={setConflictScore} note={conflictNote} onNoteChange={setConflictNote} disabled={busy}/>
     <label>Próximo retorno ao cliente<input type="date" value={nextDate} onChange={e=>setNextDate(e.target.value)}/></label>
     <label className="lx-check-field"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Contato com o cliente confirmado</label>
    </div></fieldset><p className="inf-note">Responsável será registrado automaticamente com seu login Lexis: <b>{profile.nome}</b>. O histórico anterior não será sobrescrito.</p>
