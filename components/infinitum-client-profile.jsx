@@ -44,7 +44,7 @@ function QuitacaoRecords({records=[]}){
  return <article className="ii-profile-record ii-quitacao-records"><h3>Quitação e acompanhamento ({fmt(records.length)})</h3>
   <p className="ii-source-note">Os valores e situações abaixo foram transcritos das planilhas de origem. “Quitado informado” não significa conciliação bancária ou comprovante confirmado.</p>
   <div className="ii-sale-list">{records.map(r=>{const status=quitacaoStatus(r);return <div className="ii-sale-item" key={r.id}>
-   <div className="ii-sale-heading"><div><strong>{labels[r.record_type]||'Registro de quitação'}</strong><small>{r.source_sheet} · linha {r.source_row} · {r.snapshot_at?date(r.snapshot_at):date(r.data_venda)}</small></div><strong>{status.label}</strong></div>
+   <div className="ii-sale-heading"><div><strong>{labels[r.record_type]||'Registro de quitação'}</strong><small>{r.source_file} · {r.source_sheet} · linha {r.source_row} · {r.snapshot_at?date(r.snapshot_at):date(r.data_venda)}</small></div><strong>{status.label}</strong></div>
    <Fields compact items={[
     ['Status na fonte',r.status_detalhe||r.status_operacional],
     ['Data da venda',date(r.data_venda)],
