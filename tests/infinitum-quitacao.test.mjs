@@ -20,6 +20,9 @@ test('payment status is only reported as paid when the source explicitly says Qu
  const seized=quitacaoStatus({record_type:'irreversivel',status_operacional:'Apreendido'});
  assert.equal(seized.label,'Apreendido — não comprova quitação');
  assert.equal(seized.reportedPaid,false);
+ const operationalQuitado=quitacaoStatus({status_operacional:'Quitado'});
+ assert.equal(operationalQuitado.label,'Quitado informado na planilha');
+ assert.equal(operationalQuitado.verified,false);
 });
 
 test('quitacao records attach by exact client id and by a unique exact document only',()=>{
@@ -78,5 +81,6 @@ test('client ficha and PDF expose the imported quitação history and its source
  assert.match(ui,/status_pagamento/);
  assert.match(pdf,/Quitação e acompanhamento/);
  assert.match(pdf,/source_sheet/);
+ assert.match(pdf,/source_file/);
  assert.match(pdf,/status_pagamento/);
 });
