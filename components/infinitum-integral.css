@@ -77,3 +77,10 @@
  .ii-conflict-option:last-child{grid-column:1/-1}
  .ii-conflict-scale{font-size:10px}
 }
+
+
+.ii-quitacao-summary{display:grid;gap:8px}
+.ii-quitacao-summary>strong{font-size:15px;color:var(--crm-ink,#342a30)}
+.ii-quitacao-summary>small{font-size:11px;color:var(--crm-muted,#786b72)}
+.ii-quitacao-records .ii-sale-heading>strong{font-size:12px;max-width:45%;text-align:right}
+.ii-quitacao-records .ii-source-note{display:block;line-height:1.5}
