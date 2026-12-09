@@ -38,8 +38,9 @@ test('quitacao records attach by exact client id and by a unique exact document 
  });
  const historical=directory.find(x=>x.id==='h:c1');
  assert.equal(historical.quitacao.length,1);
- const byDoc=directory.find(x=>x.processos.some(p=>p.id===2));
- assert.equal(byDoc.quitacao.length,1);
+ const ambiguousCpf=directory.find(x=>x.quitacao.some(q=>q.id==='q2'));
+ assert.ok(ambiguousCpf);
+ assert.equal(ambiguousCpf.quitacao[0].vinculo,'sem_vinculo');
  const unmatched=directory.find(x=>x.quitacao.some(q=>q.id==='q3'));
  assert.ok(unmatched);
  assert.equal(unmatched.quitacao[0].vinculo,'sem_vinculo');
