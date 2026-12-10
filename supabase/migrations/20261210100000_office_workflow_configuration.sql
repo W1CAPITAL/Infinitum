@@ -162,8 +162,8 @@ where f.empresa_id=c.empresa_id
 
 alter table public.office_workflow_flows enable row level security;
 alter table public.office_workflow_stages enable row level security;
-revoke all on public.office_workflow_flows from public,anon;
-revoke all on public.office_workflow_stages from public,anon;
+revoke all on public.office_workflow_flows from public,anon,authenticated;
+revoke all on public.office_workflow_stages from public,anon,authenticated;
 grant select,insert,update,delete on public.office_workflow_flows to authenticated;
 grant select,insert,update,delete on public.office_workflow_stages to authenticated;
 
