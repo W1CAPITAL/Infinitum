@@ -138,12 +138,19 @@ export default function InfinitumClientProfile({client,db,company,admin=false,wa
   if(!workflowClientIds.length){setWorkflowBusy(false);return()=>{live=false}}
   async function loadWorkflowCards(){
    try{
-    const result=await db.from('office_workflow_cards')
-     .select('id,title,description,stage,stage_id,flow_id,priority,card_type,due_on,assigned_to,cliente_operacao_id,updated_at,created_at')
-     .in('cliente_operacao_id',workflowClientIds)
-     .order('updated_at',{ascending:false}).limit(300);
-    if(result.error)throw result.error;
-    const rows=result.data||[],flowIds=[...new Set(rows.map(x=>x.flow_id).filter(Boolean))],stageIds=[...new Set(rows.map(x=>x.stage_id).filter(Boolean))];
+    const rows=[],pageSize=250,maxRows=10000;
+    for(let offset=0;offset<maxRows;offset+=pageSize){
+     const result=await db.from('office_workflow_cards')
+      .select('id,title,description,stage,stage_id,flow_id,priority,card_type,due_on,assigned_to,cliente_operacao_id,updated_at,created_at')
+      .in('cliente_operacao_id',workflowClientIds)
+      .order('updated_at',{ascending:false}).order('id',{ascending:true})
+      .range(offset,offset+pageSize-1);
+     if(result.error)throw result.error;
+     const batch=result.data||[];rows.push(...batch);
+     if(batch.length<pageSize)break;
+     if(offset+pageSize>=maxRows)throw Error('A ficha excede o limite de segurança de 10.000 cartões vinculados; o histórico não foi apresentado como completo.');
+    }
+    const flowIds=[...new Set(rows.map(x=>x.flow_id).filter(Boolean))],stageIds=[...new Set(rows.map(x=>x.stage_id).filter(Boolean))];
     const [flowResult,stageResult]=await Promise.all([
      flowIds.length?db.from('office_workflow_flows').select('id,name').in('id',flowIds):Promise.resolve({data:[],error:null}),
      stageIds.length?db.from('office_workflow_stages').select('id,name,stage_key').in('id',stageIds):Promise.resolve({data:[],error:null})
