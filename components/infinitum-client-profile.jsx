@@ -17,7 +17,7 @@ const fmt=v=>Number(v||0).toLocaleString('pt-BR');
 const money=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const date=v=>v?/^\d{4}-\d{2}-\d{2}/.test(String(v))?String(v).slice(0,10).split('-').reverse().join('/'):String(v):'—';
 const unique=v=>[...new Set(v.map(x=>String(x??'').trim()).filter(Boolean))];
-const TABS=[['resumo','Visão geral'],['conflito','Conflituosidade'],['processos','Processos'],['vendas','Vendas'],['quitacao','Quitação e acompanhamento'],['produtos','Produtos e serviços'],['comercial','Comercial'],['financeiro','Financeiro'],['historico','Andamentos e histórico']];
+const TABS=[['resumo','Visão geral'],['conflito','Conflituosidade'],['processos','Processos'],['vendas','Vendas'],['quitacao','Quitação e acompanhamento'],['fluxos','Fluxos e procedimentos'],['produtos','Produtos e serviços'],['comercial','Comercial'],['financeiro','Financeiro'],['historico','Andamentos e histórico']];
 function Fields({items,compact=false}){return <dl className="ii-detail">{items.filter(([,v])=>!compact||(v!=null&&v!==''&&v!=='—')).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{displayCell(value)}</dd></div>)}</dl>}
 function Empty({children}){return <p className="inf-note">{children}</p>}
 function SaleAmounts({totals}){
@@ -71,6 +71,23 @@ function QuitacaoRecords({records=[]}){
    ]}/>
    {status.reportedPaid&&<small className="ii-source-note">Quitação declarada na planilha. Não há confirmação bancária vinculada neste registro.</small>}
   </div>})}</div>
+ </article>;
+}
+function WorkflowRecords({records=[],loading=false,error='',short=false,onFull}){
+ return <article className="ii-profile-record ii-workflow-records"><div className="ii-sale-heading"><h3>Fluxos e procedimentos</h3><strong>{fmt(records.length)} cartão(ões)</strong></div>
+  {loading?<Empty>Carregando cartões vinculados ao cliente…</Empty>:error?<Empty>Não foi possível carregar os fluxos: {error}</Empty>:!records.length?<Empty>Nenhum cartão de fluxo foi vinculado a esta ficha. Os cartões só aparecem aqui quando associados explicitamente ao cliente no quadro de fluxos.</Empty>:
+   <div className="ii-sale-list">{records.slice(0,short?3:records.length).map(card=><div className="ii-sale-item" key={card.id}>
+    <div className="ii-sale-heading"><div><strong>{card.title}</strong><small>{card.flow_name||'Fluxo'} · {card.stage_name||card.stage||'Etapa não informada'}</small></div><strong>{card.priority||'normal'}</strong></div>
+    <Fields compact items={[
+     ['Responsável',card.assigned_to],
+     ['Tipo',card.card_type],
+     ['Prazo',card.due_on?date(card.due_on):null],
+     ['Descrição',card.description],
+     ['Atualizado em',date(card.updated_at)]
+    ]}/>
+   </div>)}</div>}
+  {short&&records.length>0&&onFull&&<button type="button" className="inf-btn" onClick={onFull}>Ver todos os cartões</button>}
+  <Link className="inf-btn" href="/fluxos">Abrir quadro de fluxos</Link>
  </article>;
 }
 function ActivityHistory({details,loading,short=false,onFull}){
