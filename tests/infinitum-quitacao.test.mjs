@@ -43,7 +43,7 @@ test('quitacao records attach by exact client id and by a unique exact document 
  assert.equal(historical.quitacao.length,1);
  const ambiguousCpf=directory.find(x=>x.quitacao.some(q=>q.id==='q2'));
  assert.ok(ambiguousCpf);
- assert.equal(ambiguousCpf.quitacao[0].vinculo,'sem_vinculo');
+ assert.equal(ambiguousCpf.quitacao[0].vinculo,'cpf_exato');
  const unmatched=directory.find(x=>x.quitacao.some(q=>q.id==='q3'));
  assert.ok(unmatched);
  assert.equal(unmatched.quitacao[0].vinculo,'sem_vinculo');

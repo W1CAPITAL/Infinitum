@@ -41,3 +41,72 @@
 .office-original-document{margin:12px 0;padding:12px;border:1px solid var(--crm-border,#d5dbe2);border-radius:8px;color:var(--crm-ink,#292524);background:var(--crm-surface,#fff)}
 .office-original-document summary{cursor:pointer;font-weight:700;font-size:12px}
 .office-original-document pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 Georgia,serif;max-height:370px;overflow:auto;color:var(--crm-ink,#292524);margin:12px 0 0}
+
+
+/* Fluxos configuráveis: tipos, etapas, cartões e vínculos com a Ficha 360°. */
+.office-flow-selector{display:grid;gap:14px;margin:16px 0}
+.office-flow-selector-heading,.office-flow-selector-row,.office-stage-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.office-flow-selector-heading>div{display:grid;gap:4px}
+.office-flow-selector-heading small{font-size:9px;font-weight:850;letter-spacing:1.4px;color:var(--crm-muted,#81777b)}
+.office-flow-selector-heading strong{font-size:13px;color:var(--crm-ink,#302831)}
+.office-flow-selector-row label{display:flex;align-items:center;gap:8px;min-width:min(100%,340px);font-size:12px;font-weight:700;color:var(--crm-ink,#302831)}
+.office-flow-selector-row select{min-width:190px;max-width:100%;height:36px;padding:7px 10px;border:1px solid var(--crm-border,#ded7d5);border-radius:8px;background:var(--crm-surface,#fff);color:var(--crm-ink,#302831)}
+.office-flow-form{border-top:1px solid var(--crm-border,#e9e4e2);padding-top:13px}
+.office-stage-settings{display:grid;gap:12px;padding-top:13px;border-top:1px solid var(--crm-border,#e9e4e2)}
+.office-stage-settings-heading h2{margin:0;font-size:15px;color:var(--crm-ink,#302831)}
+.office-stage-settings-row{display:grid;grid-template-columns:auto minmax(130px,1fr) minmax(150px,1.3fr) 76px auto auto;align-items:end;gap:8px;padding:10px;border:1px solid var(--crm-border,#e9e4e2);border-radius:9px;background:var(--crm-surface,#fff)}
+.office-stage-settings-row label,.office-add-stage-form label{display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--crm-ink,#302831)}
+.office-stage-settings-row input,.office-add-stage-form input{width:100%;min-width:0;height:34px;padding:7px 9px;border:1px solid var(--crm-border,#ded7d5);border-radius:7px;background:var(--crm-surface,#fff);color:var(--crm-ink,#302831);font-size:12px}
+.office-stage-settings-row input[type=color]{padding:3px;height:34px}
+.office-stage-settings-order{display:grid;gap:3px}
+.office-stage-settings-order button{width:28px;height:25px;display:grid;place-items:center;border:1px solid var(--crm-border,#ded7d5);border-radius:5px;background:var(--crm-surface,#fff);color:var(--crm-ink,#302831)}
+.office-stage-settings-order button:disabled{opacity:.35;cursor:not-allowed}
+.office-add-stage-form{display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,1.3fr) auto;align-items:end;gap:9px;padding:12px;border:1px dashed var(--crm-border,#d7d0d2);border-radius:9px}
+.office-add-stage-form h3{grid-column:1/-1;margin:0;font-size:12px;color:var(--crm-ink,#302831)}
+.office-kanban-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;overflow-x:auto;align-items:stretch;padding:8px 2px 18px}
+.office-kanban-column{min-width:0;min-height:360px;border:1px solid var(--crm-border,#e3dfe0);border-top:3px solid var(--office-stage-color,#788493);border-radius:12px;background:var(--crm-surface,#fff);box-shadow:0 2px 8px #1d142008;padding:9px}
+.office-kanban-head{display:flex;align-items:center;gap:8px;min-height:44px;padding:2px 1px 9px;border-bottom:1px solid var(--crm-border,#e9e4e2)}
+.office-kanban-head .office-phase-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--office-stage-color,#788493)}
+.office-kanban-head>div{display:grid;gap:3px;flex:1;min-width:0}
+.office-kanban-head strong{font-size:12px;color:var(--crm-ink,#302831);overflow-wrap:anywhere}
+.office-kanban-head small{font-size:10px;color:var(--crm-muted,#81777b)}
+.office-kanban-head>b{display:grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border-radius:20px;background:var(--crm-subtle,#f1eeee);font-size:10px;color:var(--crm-ink,#302831)}
+.office-kanban-stage-filter,.office-kanban-card-edit{display:grid;place-items:center;width:27px;height:27px;border:1px solid var(--crm-border,#e3dfe0);border-radius:6px;background:var(--crm-surface,#fff);color:var(--crm-muted,#81777b)}
+.office-kanban-stack{display:grid;align-content:start;gap:8px;padding-top:9px}
+.office-kanban-quickadd{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:31px;border:1px dashed var(--crm-border,#d8d0d3);border-radius:7px;background:transparent;color:var(--crm-muted,#81777b);font-size:11px}
+.office-kanban-card{display:grid;gap:8px;min-width:0;padding:11px;border:1px solid var(--crm-border,#e5dfe1);border-radius:9px;background:var(--crm-surface,#fff);box-shadow:0 2px 5px #24131b0a}
+.office-kanban-line{display:flex;align-items:center;gap:6px;color:var(--crm-muted,#81777b);font-size:10px}
+.office-kanban-line>span:nth-of-type(1){text-transform:capitalize}
+.office-kanban-line .office-kanban-priority{margin-left:auto;padding:3px 6px;border-radius:5px;background:var(--crm-subtle,#f1eeee);font-weight:750}
+.office-kanban-priority.pr-alta{background:#fff2df;color:#925d16}
+.office-kanban-priority.pr-urgente{background:#fdebed;color:#9e3344}
+.office-kanban-card-title{font-size:12px;line-height:1.45;color:var(--crm-ink,#302831);overflow-wrap:anywhere}
+.office-kanban-card-fields{display:grid;gap:7px}
+.office-kanban-card-fields>div{display:grid;gap:2px;min-width:0}
+.office-kanban-card-fields small{font-size:8px;letter-spacing:.7px;font-weight:800;color:var(--crm-muted,#81777b)}
+.office-kanban-card-fields span{display:flex;align-items:flex-start;gap:4px;font-size:10px;line-height:1.45;color:var(--crm-ink,#302831);white-space:pre-wrap;overflow-wrap:anywhere}
+.office-kanban-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding-top:3px;border-top:1px solid var(--crm-border,#eee8e9)}
+.office-mobile-move{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:9px;color:var(--crm-muted,#81777b)}
+.office-mobile-move select{max-width:115px;min-width:0;padding:5px;border:1px solid var(--crm-border,#ded7d5);border-radius:6px;background:var(--crm-surface,#fff);color:var(--crm-ink,#302831);font-size:10px}
+.office-kanban-empty{padding:18px 8px;text-align:center;border:1px dashed var(--crm-border,#ded7d5);border-radius:8px;color:var(--crm-muted,#81777b);font-size:10px}
+.office-kanban-card .inf-btn{font-size:10px;padding:6px 8px}
+.office-kanban-card .office-hint{display:flex;align-items:center;gap:4px}
+.office-mobile-stage-tabs{display:none}
+.office-flow-selector .inf-row-end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.office-workflow-screen .inf-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.office-workflow-screen .inf-fields label{min-width:0}
+.office-workflow-screen .inf-fields input,.office-workflow-screen .inf-fields select,.office-workflow-screen .inf-fields textarea{width:100%;min-width:0}
+.office-workflow-screen .inf-fields small{font-size:10px;color:var(--crm-muted,#81777b);line-height:1.45}
+.office-workflow-screen .inf-btn.danger{color:#a12c3d;border-color:#e7c7cd}
+@media(max-width:1000px){.office-kanban-columns{grid-template-columns:repeat(auto-fit,minmax(195px,1fr))}.office-stage-settings-row{grid-template-columns:auto minmax(120px,1fr) minmax(140px,1fr) 70px auto auto}}
+@media(max-width:700px){.office-kanban-columns{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px}.office-kanban-column{flex:0 0 min(86vw,320px);min-height:calc(100dvh - 300px);scroll-snap-align:start}.office-mobile-stage-tabs{display:flex;gap:6px;overflow-x:auto;padding:5px 0 9px}.office-mobile-stage-tabs button{display:flex;align-items:center;gap:7px;flex:none;padding:8px 10px;border:1px solid var(--crm-border,#e3dfe0);border-radius:7px;background:var(--crm-surface,#fff);color:var(--crm-ink,#302831);font-size:10px}.office-mobile-stage-tabs button[aria-selected=true]{border-color:var(--crm-accent,#7b2745);background:var(--crm-subtle,#f8f1f3)}.office-mobile-stage-tabs span{font-weight:800}.office-stage-settings-row{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:end}.office-stage-settings-row label:nth-of-type(3){grid-column:2}.office-stage-settings-row .inf-btn{grid-row:2}.office-add-stage-form{grid-template-columns:1fr}.office-add-stage-form h3{grid-column:auto}.office-flow-selector-row{align-items:stretch}.office-flow-selector-row label{width:100%;justify-content:space-between}.office-flow-selector-row label select{flex:1;max-width:65%}.office-workflow-screen .inf-fields{grid-template-columns:1fr}.office-workflow-screen .inf-fields label{grid-column:1/-1!important}}
+
+
+.ii-workflow-records .ii-sale-heading{align-items:center}
+.ii-workflow-records .ii-sale-heading h3{margin:0;font-size:14px;color:var(--crm-ink,#302831)}
+.ii-workflow-records .ii-sale-item{min-width:0}
+.ii-workflow-records .ii-sale-heading small{display:block;line-height:1.4}
+.ii-workflow-records>.inf-btn{display:inline-flex;margin-top:10px;width:max-content;text-decoration:none}
+
+
+@media(max-width:700px){.office-kanban-column[data-mobile-current="false"]{display:none}.office-kanban-column[data-mobile-current="true"]{display:grid;flex:1 1 100%;min-width:0}}

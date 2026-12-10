@@ -213,7 +213,7 @@ html[data-crm-theme="blackhole"] .blackhole-studio-shell .office-agent-grid{
 }
 html[data-crm-theme="blackhole"] .blackhole-studio-shell .office-agent-card{padding:15px!important;min-height:145px!important}
 html[data-crm-theme="blackhole"] .blackhole-studio-shell .office-kanban-columns{
- display:grid!important;grid-template-columns:repeat(5,minmax(215px,1fr))!important;
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(215px,1fr))!important;
  gap:13px!important;overflow-x:auto!important;padding:8px 2px 18px!important;
 }
 html[data-crm-theme="blackhole"] .blackhole-studio-shell .office-kanban-column{
@@ -279,7 +279,7 @@ html[data-crm-theme="blackhole"] .blackhole-studio-shell .office-ai-header{backg
  html[data-crm-theme="blackhole"] .blackhole-studio-shell .reference-top-tools{padding:0 12px!important}
  html[data-crm-theme="blackhole"] .blackhole-studio-shell .inf-studio{padding:17px 12px 30px!important}
  html[data-crm-theme="blackhole"] .blackhole-agent-templates{grid-template-columns:1fr!important}
- html[data-crm-theme="blackhole"] .blackhole-studio-shell .office-kanban-columns{grid-template-columns:repeat(5,215px)!important}
+ html[data-crm-theme="blackhole"] .blackhole-studio-shell .office-kanban-columns{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))!important}
 }
 @media(prefers-reduced-motion:reduce){
  html[data-crm-theme="blackhole"] .blackhole-studio-shell *{scroll-behavior:auto!important;transition:none!important}
