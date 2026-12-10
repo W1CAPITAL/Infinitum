@@ -179,7 +179,7 @@ create policy office_workflow_flows_update on public.office_workflow_flows
  with check(empresa_id=public.get_user_empresa_id() or public.is_superadmin());
 drop policy if exists office_workflow_flows_delete on public.office_workflow_flows;
 create policy office_workflow_flows_delete on public.office_workflow_flows
- for delete to authenticated using(public.is_superadmin());
+ for delete to authenticated using(public.is_superadmin() or (empresa_id=public.get_user_empresa_id() and owner_id=(select auth.uid())));
 
 drop policy if exists office_workflow_stages_read on public.office_workflow_stages;
 create policy office_workflow_stages_read on public.office_workflow_stages
