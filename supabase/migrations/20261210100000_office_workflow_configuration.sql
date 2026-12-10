@@ -110,6 +110,17 @@ where c.empresa_id is not null
    where f.empresa_id=c.empresa_id and f.is_default and not f.is_archived
   );
 
+-- Também provisiona um fluxo inicial para empresas CRM que ainda não tinham cartões no quadro.
+insert into public.office_workflow_flows(empresa_id,name,description,sort_order,is_default,owner_id)
+select distinct c.empresa_id,'Fluxos e procedimentos',
+ 'Fluxo principal do escritório. As etapas podem ser renomeadas, reordenadas e ampliadas.',0,true,null::uuid
+from public.clientes_operacao c
+where c.empresa_id is not null
+  and not exists(
+   select 1 from public.office_workflow_flows f
+   where f.empresa_id=c.empresa_id and f.is_default and not f.is_archived
+  );
+
 -- As cinco etapas iniciais continuam disponíveis, mas não limitam novos fluxos.
 insert into public.office_workflow_stages(empresa_id,flow_id,stage_key,name,hint,sort_order,color,is_terminal)
 select f.empresa_id,f.id,s.stage_key,s.name,s.hint,s.sort_order,s.color,s.is_terminal
