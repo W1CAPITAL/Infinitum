@@ -10,7 +10,7 @@ import './infinitum-quitacao.css';
 
 const PAGE_SIZE=50;
 const COLUMNS='id,empresa_id,cliente_operacao_id,cliente,cpf,telefone,source_file,source_sheet,source_row,record_type,data_venda,data_quitacao,snapshot_at,valor_venda,valor_homologacao,valor_final,valor_devedor,valor_estimado,valor_atual,valor_real,financeira,consultor,homologacao,status_operacional,status_pagamento,status_detalhe,ultimo_contato,proximo_retorno,tempo_espera,atraso,forma_pagamento,desconto,negociador,observacoes';
-const TYPE_LABELS={kawan_tracking:'Acompanhamento KAWAN',legacy_tracking:'Acompanhamento histórico',sales_quit:'Venda / quitação',quitados:'Aba Quitados',irreversivel:'Acompanhamento de apreensão'};
+const TYPE_LABELS={kawan_tracking:'Acompanhamento KAWAN',legacy_tracking:'Acompanhamento histórico 2024',sales_quit:'Registro de venda / quitação',quitados:'Registro na aba Quitados',irreversivel:'Acompanhamento de apreensão'};
 const STATUS_OPTIONS=[
  ['all','Todas as situações'],['reported','Quitado informado'],['in_progress','Em andamento'],
  ['critical','Crítico'],['seized','Apreendido'],['partial','Pagamento parcial'],
