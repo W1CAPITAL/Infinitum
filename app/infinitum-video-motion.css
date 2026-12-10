@@ -265,3 +265,12 @@ html[data-crm-theme="infinitum"] .office-mobile-move{display:none!important}
 @media(prefers-reduced-motion:reduce){
  html[data-crm-theme="infinitum"] .office-mobile-stage-tabs *{transition:none!important;animation:none!important}
 }
+
+
+@media(max-width:840px){
+ .office-mobile-stage-tabs{display:flex;gap:7px;overflow-x:auto;padding:6px 0 10px;scroll-snap-type:x proximity}
+ .office-mobile-stage-tabs button{min-height:44px;flex:none;scroll-snap-align:start}
+ .office-kanban-column[data-mobile-current="false"]{display:none}
+ .office-kanban-column[data-mobile-current="true"]{display:grid;min-width:0;flex:1 1 100%}
+ .office-mobile-move select{min-height:44px}
+}
