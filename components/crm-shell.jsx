@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
-import {ClipboardList,LayoutDashboard,Users,CheckCircle2,Landmark,LogOut,KeyRound,NotebookPen,Bell,Mail,BarChart3,PanelLeftOpen,PanelLeftClose,Settings2,Gavel,CalendarDays,Scale,Target,Bot,Radar,FileText,MessageSquare,Clock3,BriefcaseBusiness,BookOpen,UserRoundCheck,Workflow,PlugZap,ScanSearch,Search,Command,Menu,X,ShieldCheck,FileSearch,PauseCircle,ChevronDown,ArrowUpRight,Plus} from 'lucide-react';
+import {ClipboardList,LayoutDashboard,Users,CheckCircle2,Landmark,LogOut,KeyRound,NotebookPen,Bell,Mail,BarChart3,PanelLeftOpen,PanelLeftClose,Wallet,Settings2,Gavel,CalendarDays,Scale,Target,Bot,Radar,FileText,MessageSquare,Clock3,BriefcaseBusiness,BookOpen,UserRoundCheck,Workflow,PlugZap,ScanSearch,Search,Command,Menu,X,ShieldCheck,FileSearch,PauseCircle,ChevronDown,ArrowUpRight,Plus} from 'lucide-react';
 import {CRM_AREAS,CRM_NAV_GROUPS,searchCrmAreas,isNavGroupOpen,resolveWorkspaceGroup} from '../lib/crm-navigation.mjs';
 import {CRM_THEMES,resolveTheme} from '../lib/crm-themes.mjs';
 import {getClient} from '../lib/supabase-client';
@@ -17,7 +17,7 @@ function preferredTheme(){try{
 }catch{return 'infinitum';}}
 const displayLabels={ 'Painel jurídico':'Dashboard','WhatsApp':'Comunicação','Peças e petições':'Documentos','Fluxos (POP)':'Procedimentos','Mini Agentes':'Agentes','Scanner judicial':'Scanner judicial' };
 const icons={
- 'Painel jurídico':BriefcaseBusiness,'Clientes':Users,'Processos':Gavel,'Encerrados':CheckCircle2,'Atividades':ClipboardList,'Análises internas':NotebookPen,'Scanner judicial':ScanSearch,
+ 'Painel jurídico':BriefcaseBusiness,'Clientes':Users,'Processos':Gavel,'Quitação':Wallet,'Encerrados':CheckCircle2,'Atividades':ClipboardList,'Análises internas':NotebookPen,'Scanner judicial':ScanSearch,
  'Prazos':Clock3,'Tarefas':ClipboardList,'Vencidos':Clock3,'Supervisão':ShieldCheck,'Fases e provas':FileSearch,'Processos parados':PauseCircle,'Fluxos (POP)':Workflow,'Audiências':CalendarDays,'Agenda':CalendarDays,'Peças e petições':FileText,
  'WhatsApp':MessageSquare,'Leads':Target,'Gerador de processos':Radar,
  'Superagente':Bot,'Mini Agentes':UserRoundCheck,'Relatórios':BarChart3,
@@ -150,7 +150,7 @@ export default function CrmShell({active='Painel jurídico',email='',onNavigate,
     {CRM_NAV_GROUPS.map(group=>{const groupOpen=!menuExpanded||isNavGroupOpen(group.label,currentArea?.key,collapsedGroups);return <section key={group.label} className="inf-nav-group" aria-label={group.label}><h2><button className="inf-nav-group-toggle" type="button" aria-expanded={groupOpen} onClick={()=>toggleGroup(group.label)}><span>{group.label}</span><ChevronDown size={13}/></button></h2>{groupOpen&&group.items.map(item=>{
      const Icon=icons[item.label];
      return <Link key={item.key} href={item.path} prefetch={false} aria-current={(pathname===item.path||currentArea?.key===item.key)?'page':undefined} className={'app-nav-link '+((pathname===item.path||currentArea?.key===item.key)?'active':'')} title={item.name+' — '+item.description} aria-label={item.name} onClick={e=>{
-       if(onNavigate&&!['Clientes','Processos','Encerrados','Atividades','Análises internas','Scanner judicial','Prazos','Tarefas','Vencidos','Fases e provas','Processos parados','Fluxos (POP)','Audiências','Agenda','Peças e petições','WhatsApp','Leads','Superagente','Mini Agentes','Gerador de processos','Relatórios','Integrações','Configurações'].includes(item.label)&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+       if(onNavigate&&!['Clientes','Processos','Quitação','Encerrados','Atividades','Análises internas','Scanner judicial','Prazos','Tarefas','Vencidos','Fases e provas','Processos parados','Fluxos (POP)','Audiências','Agenda','Peças e petições','WhatsApp','Leads','Superagente','Mini Agentes','Gerador de processos','Relatórios','Integrações','Configurações'].includes(item.label)&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
         e.preventDefault();onNavigate(item.label);setSidebarExpanded(false);
        }
       }} ><span className="inf-nav-icon"><Icon size={19} aria-hidden="true"/></span><span className="inf-nav-text"><strong>{item.name}</strong>{(pathname===item.path||currentArea?.key===item.key)&&<small className="inf-nav-description">{item.description}</small>}</span>{item.key==='vencidos'&&overdueCount>0&&<b className="inf-nav-count">{overdueCount}</b>}</Link>;
