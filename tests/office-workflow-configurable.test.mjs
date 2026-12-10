@@ -37,18 +37,11 @@ test('default flow offers editable initial stages without hard-coding the board 
 });
 
 test('workflow PDF contains the selected flow, custom stages and linked client details',()=>{
- const pdf=bytes(buildOfficeWorkflowPdf({
-  name:'Fluxo de contratos',
-  description:'Etapas de análise e revisão',
-  stages:[
-   {id:'s1',name:'Pré-análise',hint:'Documentos recebidos',sort_order:1},
-   {id:'s2',name:'Aprovação do advogado',hint:'Revisão humana',sort_order:2}
-  ],
-  cards:[
-   {id:'c1',stage_id:'s1',title:'Revisar contrato social',cliente_nome_snapshot:'Maria da Silva',assigned_to:'Davi',priority:'alta',due_on:'2026-12-15',description:'Conferir cláusulas e documentos.'},
-   {id:'c2',stage_id:'s2',title:'Validar minuta',cliente_nome_snapshot:'João Santos',assigned_to:'Equipe jurídica',priority:'normal'}
-  ]
- }));
+ const pdf=bytes(buildOfficeWorkflowPdf(
+  {name:'Fluxo de contratos',description:'Etapas de análise e revisão'},
+  [{id:'s1',name:'Pré-análise',hint:'Documentos recebidos',sort_order:1},{id:'s2',name:'Aprovação do advogado',hint:'Revisão humana',sort_order:2}],
+  [{id:'c1',stage_id:'s1',title:'Revisar contrato social',cliente_nome_snapshot:'Maria da Silva',assigned_to:'Davi',priority:'alta',due_on:'2026-12-15',description:'Conferir cláusulas e documentos.'},{id:'c2',stage_id:'s2',title:'Validar minuta',cliente_nome_snapshot:'João Santos',assigned_to:'Equipe jurídica',priority:'normal'}]
+ ));
  assert.ok(pdf.startsWith('%PDF-1.4'));
  for(const value of ['Fluxo de contratos','Pré-análise','Aprovação do advogado','Maria da Silva','Revisar contrato social','2026-12-15'])assert.ok(pdf.includes(hex(value)),value);
  assert.match(pdf,/\/Type \/Page\b/);
