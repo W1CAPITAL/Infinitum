@@ -130,10 +130,10 @@ where f.is_default and not exists(
 with source_stages as(
  select c.empresa_id,
   coalesce(nullif(left(lower(regexp_replace(trim(coalesce(nullif(trim(c.stage),''),'entrada')),'[^a-zA-Z0-9]+','_','g')),60),''),'etapa') as stage_key,
-  min(trim(coalesce(nullif(c.stage,''),'entrada'))) as display_name
+  min(trim(coalesce(nullif(trim(c.stage),''),'entrada'))) as display_name
  from public.office_workflow_cards c
  where c.empresa_id is not null
- group by c.empresa_id,left(lower(regexp_replace(trim(coalesce(nullif(c.stage,''),'entrada')),'[^a-zA-Z0-9]+','_','g')),60)
+ group by c.empresa_id,coalesce(nullif(left(lower(regexp_replace(trim(coalesce(nullif(trim(c.stage),''),'entrada')),'[^a-zA-Z0-9]+','_','g')),60),''),'etapa')
 ), numbered as(
  select *,row_number() over(partition by empresa_id order by stage_key) as position
  from source_stages
@@ -157,7 +157,7 @@ from public.office_workflow_flows f
 join public.office_workflow_stages s on s.flow_id=f.id
 where f.empresa_id=c.empresa_id
   and f.is_default and not f.is_archived
-  and s.stage_key=left(lower(regexp_replace(trim(coalesce(nullif(c.stage,''),'entrada')),'[^a-zA-Z0-9]+','_','g')),60)
+  and s.stage_key=coalesce(nullif(left(lower(regexp_replace(trim(coalesce(nullif(trim(c.stage),''),'entrada')),'[^a-zA-Z0-9]+','_','g')),60),''),'etapa')
   and (c.flow_id is null or c.stage_id is null);
 
 alter table public.office_workflow_flows enable row level security;
