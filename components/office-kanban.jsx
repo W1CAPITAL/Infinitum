@@ -83,11 +83,11 @@ function Board({db,session}){
   if(term.length<2){setClientOptions(old=>old.filter(x=>String(x.id)===String(form.cliente_operacao_id)));return}
   let live=true;setClientLoading(true);
   db.from('clientes_operacao').select('id,cliente').ilike('cliente','%'+term+'%').order('cliente',{ascending:true}).limit(20)
-   .then(({data,error})=>{if(!live)return;if(error)setNotice('Busca de clientes indisponível: '+error.message);else setClientOptions(data||[])})
+   .then(({data,error})=>{if(!live)return;if(error)setNotice('Busca de clientes indisponível: '+error.message);else{const options=data||[];if(form.cliente_operacao_id&&!options.some(x=>String(x.id)===String(form.cliente_operacao_id)))options.unshift({id:form.cliente_operacao_id,cliente:form.cliente_nome_snapshot||'Cliente vinculado'});setClientOptions(options)}})
    .catch(e=>{if(live)setNotice('Busca de clientes indisponível: '+String(e?.message||e))})
    .finally(()=>{if(live)setClientLoading(false)});
   return()=>{live=false};
- },[db,clientQuery,form.cliente_operacao_id]);
+ },[db,clientQuery,form.cliente_operacao_id,form.cliente_nome_snapshot]);
 
  const visible=useMemo(()=>cards.filter(x=>{
   if(priorityFilter&&x.priority!==priorityFilter)return false;
