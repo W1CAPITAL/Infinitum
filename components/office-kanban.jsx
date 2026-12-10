@@ -30,18 +30,15 @@ function Board({db,session}){
  const load=useCallback(async(targetFlowId='')=>{
   setLoading(true);setNotice('');
   try{
-   let tenant=empresaId;
-   if(!tenant){
-    const companyResult=await db.rpc('get_user_empresa_id');
-    if(companyResult.error)throw Error('Não foi possível identificar a empresa: '+companyResult.error.message);
-    tenant=companyResult.data;
-    if(!tenant&&session?.user?.id){
-     const userResult=await db.from('usuarios').select('empresa_id').eq('auth_user_id',session.user.id).maybeSingle();
-     if(!userResult.error)tenant=userResult.data?.empresa_id||'';
-    }
-    if(!tenant)throw Error('Empresa não identificada para este usuário.');
-    setEmpresaId(tenant);
+   const companyResult=await db.rpc('get_user_empresa_id');
+   if(companyResult.error)throw Error('Não foi possível identificar a empresa: '+companyResult.error.message);
+   let tenant=companyResult.data;
+   if(!tenant&&session?.user?.id){
+    const userResult=await db.from('usuarios').select('empresa_id').eq('auth_user_id',session.user.id).maybeSingle();
+    if(!userResult.error)tenant=userResult.data?.empresa_id||'';
    }
+   if(!tenant)throw Error('Empresa não identificada para este usuário.');
+   setEmpresaId(tenant);
    const flowResult=await withAuthDeadline(db.from('office_workflow_flows').select('*').eq('empresa_id',tenant).eq('is_archived',false).order('sort_order',{ascending:true}).order('created_at',{ascending:true}),12000);
    if(flowResult.error)throw Error('Fluxos indisponíveis: '+flowResult.error.message);
    let available=flowResult.data||[];
