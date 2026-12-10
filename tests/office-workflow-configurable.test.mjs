@@ -52,7 +52,7 @@ test('workflow database supports tenant-safe custom flows, dynamic stages and cl
  const sql=read('supabase/migrations/20261210100000_office_workflow_configuration.sql');
  assert.match(sql,/create table if not exists public\.office_workflow_flows/);
  assert.match(sql,/create table if not exists public\.office_workflow_stages/);
- assert.match(sql,/cliente_operacao_id uuid references public\.clientes_operacao/);
+ assert.match(sql,/foreign key\(cliente_operacao_id\) references public\.clientes_operacao/);
  assert.match(sql,/alter table public\.office_workflow_cards enable row level security|create policy/i);
  assert.match(sql,/grant select,insert,update,delete on public\.office_workflow_flows to authenticated/);
  assert.match(sql,/get_user_empresa_id/);
