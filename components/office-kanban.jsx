@@ -57,7 +57,7 @@ function Board({db,session}){
     available=[created.data];
    }
    setFlows(available);
-   const selected=available.find(f=>String(f.id)===String(targetFlowId||activeFlowId))||available.find(f=>f.is_default)||available[0];
+   const selected=available.find(f=>String(f.id)===String(targetFlowId))||available.find(f=>f.is_default)||available[0];
    setActiveFlowId(selected.id);
    const [stageResult,cardResult]=await Promise.all([
     withAuthDeadline(db.from('office_workflow_stages').select('*').eq('empresa_id',tenant).eq('flow_id',selected.id).order('sort_order',{ascending:true}).order('created_at',{ascending:true}),12000),
@@ -78,7 +78,7 @@ function Board({db,session}){
    setMobileStage((stageResult.data||[])[0]?.id||'');
   }catch(e){setNotice(String(e?.message||e))}
   finally{setLoading(false)}
- },[db,session?.user?.id,empresaId,activeFlowId]);
+ },[db,session?.user?.id]);
 
  useEffect(()=>{load()},[load]);
  useEffect(()=>{
@@ -231,7 +231,7 @@ function Board({db,session}){
    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
    const a=document.createElement('a');
    a.href=url;a.download='infinitum-fluxo-'+activeFlow.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.pdf';
-   document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    setNotice('PDF do fluxo exportado com todas as etapas e cartões.');
   }catch(e){setNotice('Não foi possível exportar o PDF: '+String(e?.message||e))}
   finally{setExporting(false)}
