@@ -125,12 +125,39 @@ function IdentityReview({client,db,company,admin,onChanged,onOpenRelated}){
 export default function InfinitumClientProfile({client,db,company,admin=false,warnings=[],onChanged,onManage,onOpenRelated,onClose}){
  const [tab,setTab]=useState('resumo'),[history,setHistory]=useState([]),[details,setDetails]=useState(null),[busy,setBusy]=useState(true),[errors,setErrors]=useState([]);
  const [edit,setEdit]=useState(null),[values,setValues]=useState({}),[reason,setReason]=useState(''),[saving,setSaving]=useState(false),[feedback,setFeedback]=useState('');
- const [exporting,setExporting]=useState(false);
- async function exportStatement(process=null){if(exporting)return;setExporting(true);setFeedback('');try{const scope=process?{...client,processos:[process]}:client;const data=await loadClientStatementData(db,company,scope);data.warnings=[...new Set([...warnings,...data.warnings,...(process?['Vendas e pagamentos pertencem à ficha do cliente e não necessariamente ao CNJ selecionado.']:[])])];const bytes=buildClientStatementPdf(scope,data);const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='infinitum-extrato-'+(process?String(process.protocolo_ref||process.id).replace(/[^a-z0-9-]/gi,'-'):normalizeClientName(client.cliente).replace(/[^a-z0-9]+/g,'-'))+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setFeedback(data.warnings.length?'PDF gerado com ressalvas de cobertura descritas no documento.':'Extrato PDF gerado.')}catch(e){setFeedback('Não foi possível gerar o extrato: '+e.message)}finally{setExporting(false)}}
+ const [exporting,setExporting]=useState(false),[workflowCards,setWorkflowCards]=useState([]),[workflowBusy,setWorkflowBusy]=useState(false),[workflowError,setWorkflowError]=useState('');
+ async function exportStatement(process=null){if(exporting)return;setExporting(true);setFeedback('');try{const scope=process?{...client,processos:[process]}:client;const data=await loadClientStatementData(db,company,scope);data.workflowCards=workflowCards;data.warnings=[...new Set([...warnings,...data.warnings,...(process?['Vendas e pagamentos pertencem à ficha do cliente e não necessariamente ao CNJ selecionado.']:[])])];const bytes=buildClientStatementPdf(scope,data);const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='infinitum-extrato-'+(process?String(process.protocolo_ref||process.id).replace(/[^a-z0-9-]/gi,'-'):normalizeClientName(client.cliente).replace(/[^a-z0-9]+/g,'-'))+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setFeedback(data.warnings.length?'PDF gerado com ressalvas de cobertura descritas no documento.':'Extrato PDF gerado.')}catch(e){setFeedback('Não foi possível gerar o extrato: '+e.message)}finally{setExporting(false)}}
  function startEdit(kind,r){if(!admin||!client.historical_id)return;setFeedback('');setReason('');if(kind==='cadastro'){const expected={cliente:client.cliente,banco:client.banco??null};setEdit({kind,expected,clientId:client.historical_id});setValues(expected)}else{const expected=r.registro_origem;if(!expected||typeof expected!=='object'){setFeedback('Registro original ainda não disponível. Atualize a ficha.');return}setEdit({kind,aba:r.aba_origem,ordem:r.ordem_origem,expected,clientId:r.cliente_operacao_id||client.historical_id});const fields=kind==='venda'?Object.fromEntries(['data','produto','consultor','bruto','liquido','valor','forma','origem'].map(k=>[k,expected[k]??({produto:r.produto,forma:r.forma_pagamento_informada,bruto:r.valor_inicial_origem,valor:r.valor_final_origem}[k]??'')])):Object.fromEntries(Object.entries(expected).filter(([k])=>!['linha','id_origem'].includes(k)));setValues(fields)}}
  async function saveEdit(e){e.preventDefault();if(!edit||saving||!admin)return;setSaving(true);setFeedback('');try{let patch;if(edit.kind==='cadastro')patch={cliente:String(values.cliente||'').trim(),banco:String(values.banco||'').trim()||null};else if(edit.kind==='venda')patch=salePatch(values);else{patch={};for(const [k,v] of Object.entries(values)){const old=edit.expected[k];if(['bruto','liquido','valor','data','produto','consultor','forma','origem'].includes(k))Object.assign(patch,salePatch({[k]:v}));else if(typeof old==='number'){if(String(v).trim()===''||!Number.isFinite(Number(v)))throw Error('Número inválido: '+k);patch[k]=Number(v)}else if(typeof old==='boolean')patch[k]=v===true||v==='true';else if(old!==null&&typeof old==='object')patch[k]=typeof v==='string'?JSON.parse(v):v;else patch[k]=String(v??'').trim()||null}}
  await saveHistoricalCorrection(db,edit.clientId||client.historical_id,edit,patch,reason);setEdit(null);setFeedback('Alteração salva e auditada.');onChanged?.()}catch(e){setFeedback(e.message)}finally{setSaving(false)}}
  useEffect(()=>{let live=true;setBusy(true);setHistory([]);setDetails(null);setErrors([]);loadClientStatementData(db,company,client).then(data=>{if(live){setDetails(data);setHistory(data.history||[]);setErrors(data.warnings||[])}}).catch(e=>{if(live)setErrors([e.message])}).finally(()=>{if(live)setBusy(false)});return()=>{live=false}},[db,company,client]);
+ const workflowClientIds=useMemo(()=>[...new Set((client.historical_ids||[client.historical_id]).filter(Boolean).map(String))],[client]);
+ useEffect(()=>{
+  let live=true;setWorkflowBusy(true);setWorkflowError('');setWorkflowCards([]);
+  if(!workflowClientIds.length){setWorkflowBusy(false);return()=>{live=false}}
+  async function loadWorkflowCards(){
+   try{
+    const result=await db.from('office_workflow_cards')
+     .select('id,title,description,stage,stage_id,flow_id,priority,card_type,due_on,assigned_to,cliente_operacao_id,updated_at,created_at')
+     .in('cliente_operacao_id',workflowClientIds)
+     .order('updated_at',{ascending:false}).limit(300);
+    if(result.error)throw result.error;
+    const rows=result.data||[],flowIds=[...new Set(rows.map(x=>x.flow_id).filter(Boolean))],stageIds=[...new Set(rows.map(x=>x.stage_id).filter(Boolean))];
+    const [flowResult,stageResult]=await Promise.all([
+     flowIds.length?db.from('office_workflow_flows').select('id,name').in('id',flowIds):Promise.resolve({data:[],error:null}),
+     stageIds.length?db.from('office_workflow_stages').select('id,name,stage_key').in('id',stageIds):Promise.resolve({data:[],error:null})
+    ]);
+    if(flowResult.error)throw flowResult.error;
+    if(stageResult.error)throw stageResult.error;
+    const flows=new Map((flowResult.data||[]).map(x=>[String(x.id),x.name]));
+    const stages=new Map((stageResult.data||[]).map(x=>[String(x.id),x]));
+    if(live)setWorkflowCards(rows.map(x=>({...x,flow_name:flows.get(String(x.flow_id))||'Fluxo',stage_name:stages.get(String(x.stage_id))?.name||x.stage})));
+   }catch(e){if(live)setWorkflowError(String(e?.message||e))}
+   finally{if(live)setWorkflowBusy(false)}
+  }
+  loadWorkflowCards();
+  return()=>{live=false};
+ },[db,workflowClientIds]);
  const contact=useMemo(()=>({phones:unique([...client.processos.map(p=>p.telefone),...(client.complementos||[]).map(s=>s.telefone),...(client.negocios||[]).map(n=>n.cliente_telefone)]),emails:unique([...client.processos.map(p=>p.email),...(client.negocios||[]).map(n=>n.cliente_email)]),docs:unique([...client.processos.map(p=>p.cpf),...(client.negocios||[]).map(n=>n.cliente_doc)])}),[client]);
  const products=useMemo(()=>{const items=new Map();const add=(name,origin)=>{if(Array.isArray(name)){name.forEach(v=>add(v,origin));return}if(typeof name!=='string'||!name.trim())return;const key=normalizeClientName(name);if(!key)return;const v=items.get(key)||{name:name.trim(),origins:new Set()};v.origins.add(origin);items.set(key,v)};client.vendas.forEach(v=>add(v.produto,'Venda histórica'));client.processos.forEach(p=>add(p.produtos,'Cadastro processual'));client.negocios.forEach(n=>add(n.servico_nome,'Negócio comercial'));history.forEach(h=>{add(h.registro_origem?.produto,h.aba_origem);add(h.registro_origem?.produtos,h.aba_origem)});return [...items.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))},[client,history]);
  const saleSummary=useMemo(()=>summarizeCommercial([client]),[client]);
