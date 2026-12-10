@@ -35,12 +35,11 @@ function Detail({record}){
   ['Negociador / assessoria',record.negociador],['Observações',record.observacoes],
   ['Arquivo de origem',record.source_file],['Aba de origem',record.source_sheet],
   ['Linha de origem',record.source_row],['Identificador da ficha',record.cliente_operacao_id]
- ].filter(([,value])=>value!=null&&value!=='' );
+ ].filter(([,value])=>value!=null&&value!==''&&value!=='—');
  return <details className="inf-q-details"><summary>Detalhes e origem</summary><dl>{fields.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details>;
 }
 
 export default function InfinitumQuitacaoWorkspace({db,session}){
- const [company,setCompany]=useState('');
  const [records,setRecords]=useState([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
@@ -59,7 +58,6 @@ export default function InfinitumQuitacaoWorkspace({db,session}){
    const profile=resolveCompanyAccess(profileResult.data||[],session.user.id);
    if(!profile?.empresa_id)throw Error('Conta sem vínculo único e autorizado com uma empresa.');
    const rows=await fetchDirectoryRows(db,'infinitum_quitacao_registros_v1',COLUMNS,profile.empresa_id,['source_sheet','source_row']);
-   setCompany(profile.empresa_id);
    setRecords(rows);
    setPage(0);
   }catch(e){setError(String(e?.message||e));setRecords([])}
@@ -117,7 +115,7 @@ export default function InfinitumQuitacaoWorkspace({db,session}){
        <td>{date(record.data_venda)}</td>
        <td>{record.financeira||'—'}</td>
        <td><strong>{money(record.valor_venda)}</strong><small>Valor final: {money(record.valor_final)}</small><small>Devedor: {money(record.valor_devedor)}</small></td>
-       <td><span className={'inf-q-status inf-q-status-'+state.tone}>{state.label}</span><small>{record.status_operacional||record.status_pagamento||'Status original vazio'}</small></td>
+       <td><span className={'inf-q-status inf-q-status-'+state.tone}>{state.label}</span><small>{record.status_detalhe||record.status_operacional||record.status_pagamento||'Status original vazio'}</small></td>
        <td><Detail record={record}/></td>
       </tr>})}</tbody>
      </table>
@@ -125,6 +123,6 @@ export default function InfinitumQuitacaoWorkspace({db,session}){
     <div className="inf-q-pagination"><span>Página {currentPage+1} de {pageCount}</span><div><button type="button" className="inf-btn" disabled={currentPage===0} onClick={()=>setPage(x=>Math.max(0,x-1))}>Anterior</button><button type="button" className="inf-btn" disabled={currentPage>=pageCount-1} onClick={()=>setPage(x=>Math.min(pageCount-1,x+1))}>Próxima</button></div></div>
    </>}
   </section>
-  <p className="inf-q-footer">Empresa autorizada: {company||'—'} · Fonte: <code>infinitum_quitacao_registros_v1</code> · Dados históricos preservados em modo de leitura.</p>
+  <p className="inf-q-footer">Fonte: <code>infinitum_quitacao_registros_v1</code> · Dados históricos preservados em modo de leitura.</p>
  </main>;
 }
