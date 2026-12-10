@@ -55,6 +55,7 @@ test('workflow database supports tenant-safe custom flows, dynamic stages and cl
  assert.match(sql,/foreign key\(cliente_operacao_id\) references public\.clientes_operacao/);
  assert.match(sql,/alter table public\.office_workflow_cards enable row level security|create policy/i);
  assert.match(sql,/grant select,insert,update,delete on public\.office_workflow_flows to authenticated/);
+ assert.match(sql,/revoke all on public\.office_workflow_flows from public,anon,authenticated/);
  assert.match(sql,/get_user_empresa_id/);
  assert.match(sql,/stage_id/);
 });
