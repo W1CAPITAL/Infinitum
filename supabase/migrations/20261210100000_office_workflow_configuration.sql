@@ -140,7 +140,7 @@ with source_stages as(
 )
 insert into public.office_workflow_stages(empresa_id,flow_id,stage_key,name,hint,sort_order,color,is_terminal)
 select f.empresa_id,f.id,n.stage_key,
- left(initcap(replace(n.display_name,'_',' ')),80),
+ case n.stage_key when 'analise' then 'Análise' when 'execucao' then 'Execução' else left(initcap(replace(n.display_name,'_',' ')),80) end,
  'Etapa preservada do fluxo anterior.',
  60+(n.position*10),'#788493',false
 from numbered n
