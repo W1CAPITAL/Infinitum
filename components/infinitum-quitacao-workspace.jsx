@@ -112,7 +112,7 @@ export default function InfinitumQuitacaoWorkspace({db,session}){
     <div className="inf-q-table-wrap" role="region" aria-label="Tabela de quitações" tabIndex={0}>
      <table className="inf-q-table"><thead><tr><th>Cliente / documento</th><th>Origem</th><th>Data da venda</th><th>Financeira</th><th>Valores</th><th>Situação</th><th>Detalhes</th></tr></thead>
       <tbody>{visible.map(record=>{const state=quitacaoStatus(record);return <tr key={record.id}>
-       <td><strong>{record.cliente||'Cliente não informado'}</strong><small>{record.cpf||'CPF não informado'}</small>{record.cliente_operacao_id?<Link href={'/gestao-integrada?cliente='+encodeURIComponent(record.cliente_operacao_id)} className="inf-q-client-link">Abrir Ficha 360° <ExternalLink size={12}/></Link>:<small className="inf-q-unlinked">Sem vínculo cadastral direto</small>}</td>
+       <td><strong>{record.cliente||'Cliente não informado'}</strong><small>{record.cpf||'CPF não informado'}</small>{record.cliente_operacao_id?<Link href={'/gestao-integrada?cliente='+encodeURIComponent('h:'+record.cliente_operacao_id)} className="inf-q-client-link">Abrir Ficha 360° <ExternalLink size={12}/></Link>:<small className="inf-q-unlinked">Sem vínculo cadastral direto</small>}</td>
        <td><strong>{TYPE_LABELS[record.record_type]||'Registro de quitação'}</strong><small>{record.source_file||'Arquivo não informado'}</small><small>{record.source_sheet||'Aba não informada'} · linha {record.source_row||'—'}</small></td>
        <td>{date(record.data_venda)}</td>
        <td>{record.financeira||'—'}</td>
