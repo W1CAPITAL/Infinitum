@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useMemo,useState} from 'react';
-import {Plus,RefreshCw,GripVertical,ArrowRight,Scale,CheckCircle2,Settings2,Pencil,Trash2,FileDown,ChevronUp,ChevronDown,Workflow,CalendarDays,UserRound,X} from 'lucide-react';
+import {Plus,RefreshCw,GripVertical,ArrowRight,Scale,CheckCircle2,Settings2,Pencil,Trash2,FileDown,ChevronUp,ChevronDown,Workflow,CalendarDays,X} from 'lucide-react';
 import SecuredWorkspace from './secured-workspace';
 import {withAuthDeadline} from '../lib/auth-deadline.mjs';
 import {buildWorkflowColumns,createWorkflowStageKey,DEFAULT_WORKFLOW_STAGES} from '../lib/office-workflows.mjs';
