@@ -107,3 +107,6 @@
 .ii-workflow-records .ii-sale-item{min-width:0}
 .ii-workflow-records .ii-sale-heading small{display:block;line-height:1.4}
 .ii-workflow-records>.inf-btn{display:inline-flex;margin-top:10px;width:max-content;text-decoration:none}
+
+
+@media(max-width:700px){.office-kanban-column[data-mobile-current="false"]{display:none}.office-kanban-column[data-mobile-current="true"]{display:grid;flex:1 1 100%;min-width:0}}
