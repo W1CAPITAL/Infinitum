@@ -10,6 +10,20 @@ const CARD_TYPES=['tarefa','processo','peca','lead','outro'];
 const PRIORITIES=['normal','alta','urgente'];
 const todayInSaoPaulo=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const blankCard=stageId=>({title:'',description:'',stage_id:stageId||'',priority:'normal',card_type:'tarefa',due_on:'',assigned_to:'',cliente_operacao_id:'',cliente_nome_snapshot:''});
+async function fetchWorkflowCards(db,empresaId,flowId){
+ const all=[],size=500,max=30000;
+ for(let offset=0;offset<max;offset+=size){
+  const result=await withAuthDeadline(db.from('office_workflow_cards')
+   .select('id,title,description,stage,stage_id,flow_id,priority,card_type,due_on,assigned_to,cliente_operacao_id,cliente_nome_snapshot,created_at,updated_at')
+   .eq('empresa_id',empresaId).eq('flow_id',flowId)
+   .order('updated_at',{ascending:false}).order('id',{ascending:true})
+   .range(offset,offset+size-1),12000);
+  if(result.error)throw Error('Cartões indisponíveis: '+result.error.message);
+  const batch=result.data||[];all.push(...batch);
+  if(batch.length<size)return all;
+ }
+ throw Error('O fluxo ultrapassou o limite de segurança de 30.000 cartões; a lista não foi apresentada como completa.');
+}
 
 function Board({db,session}){
  const [empresaId,setEmpresaId]=useState('');
@@ -56,13 +70,11 @@ function Board({db,session}){
    setFlows(available);
    const selected=available.find(f=>String(f.id)===String(targetFlowId))||available.find(f=>f.is_default)||available[0];
    setActiveFlowId(selected.id);
-   const [stageResult,cardResult]=await Promise.all([
+   const [stageResult,rows]=await Promise.all([
     withAuthDeadline(db.from('office_workflow_stages').select('*').eq('empresa_id',tenant).eq('flow_id',selected.id).order('sort_order',{ascending:true}).order('created_at',{ascending:true}),12000),
-    withAuthDeadline(db.from('office_workflow_cards').select('id,title,description,stage,stage_id,flow_id,priority,card_type,due_on,assigned_to,cliente_operacao_id,cliente_nome_snapshot,created_at,updated_at').eq('empresa_id',tenant).eq('flow_id',selected.id).order('updated_at',{ascending:false}).limit(1000),12000)
+    fetchWorkflowCards(db,tenant,selected.id)
    ]);
    if(stageResult.error)throw Error('Etapas indisponíveis: '+stageResult.error.message);
-   if(cardResult.error)throw Error('Cartões indisponíveis: '+cardResult.error.message);
-   const rows=cardResult.data||[];
    const clientIds=[...new Set(rows.map(x=>x.cliente_operacao_id).filter(Boolean))];
    let names=new Map();
    if(clientIds.length){
