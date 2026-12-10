@@ -152,7 +152,7 @@ function Board({db,session}){
   const card=cards.find(x=>String(x.id)===String(id));
   if(!stage||!card||String(card.stage_id)===String(stage.id))return;
   setBusy(true);setNotice('');
-  const {data,error}=await db.from('office_workflow_cards').update({stage_id:stage.id,stage:stage.stage_key,updated_at:new Date().toISOString()}).eq('id',id).eq('flow_id',activeFlow?.id).select('id,stage_id').maybeSingle();
+  const {data,error}=await db.from('office_workflow_cards').update({stage:stage.stage_key,stage_id:stage.id,updated_at:new Date().toISOString()}).eq('id',id).eq('flow_id',activeFlow?.id).select('id,stage_id').maybeSingle();
   if(error||!data)setNotice('Movimentação recusada: '+(error?.message||'sem autorização ou registro inexistente'));
   else{setCards(old=>old.map(x=>x.id===id?{...x,stage_id:stage.id,stage:stage.stage_key}:x));setNotice('Etapa atualizada: '+stage.name)}
   setDragged('');setBusy(false);
