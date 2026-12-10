@@ -69,6 +69,8 @@ test('workflow board exposes flow creation, stage editing, card editing, client 
  assert.match(ui,/buildOfficeWorkflowPdf/);
  assert.match(ui,/application\/pdf/);
  assert.match(ui,/onDragStart/);
+ assert.match(ui,/fetchWorkflowCards/);
+ assert.match(ui,/\\.range\\(offset,offset\\+size-1\\)/);
 });
 
 test('client Ficha 360 shows linked workflow cards and includes them in the full PDF',()=>{
