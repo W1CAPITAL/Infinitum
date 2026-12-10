@@ -129,7 +129,7 @@ where f.is_default and not exists(
 -- Etapas antigas fora da lista inicial são preservadas, em vez de sumirem do quadro.
 with source_stages as(
  select c.empresa_id,
-  left(lower(regexp_replace(trim(coalesce(nullif(c.stage,''),'entrada')),'[^a-zA-Z0-9]+','_','g')),60) as stage_key,
+  coalesce(nullif(left(lower(regexp_replace(trim(coalesce(nullif(trim(c.stage),''),'entrada')),'[^a-zA-Z0-9]+','_','g')),60),''),'etapa') as stage_key,
   min(trim(coalesce(nullif(c.stage,''),'entrada'))) as display_name
  from public.office_workflow_cards c
  where c.empresa_id is not null
@@ -188,7 +188,7 @@ drop policy if exists office_workflow_stages_insert on public.office_workflow_st
 create policy office_workflow_stages_insert on public.office_workflow_stages
  for insert to authenticated with check(
   (empresa_id=public.get_user_empresa_id() or public.is_superadmin())
-  and exists(select 1 from public.office_workflow_flows f where f.id=flow_id and f.empresa_id=empresa_id)
+  and exists(select 1 from public.office_workflow_flows f where f.id=flow_id and f.empresa_id=public.office_workflow_stages.empresa_id)
  );
 drop policy if exists office_workflow_stages_update on public.office_workflow_stages;
 create policy office_workflow_stages_update on public.office_workflow_stages
