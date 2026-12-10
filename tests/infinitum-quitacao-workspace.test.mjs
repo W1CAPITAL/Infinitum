@@ -45,6 +45,7 @@ test('dedicated Quitação page reads the imported table and does not mutate fin
  assert.match(ui,/source_file/);
  assert.match(ui,/source_sheet/);
  assert.match(ui,/Com Ficha 360°/);
+ assert.match(ui,/encodeURIComponent\('h:'\+record\.cliente_operacao_id\)/);
  assert.doesNotMatch(ui,/\.insert\(|\.update\(|\.delete\(/);
  assert.match(route,/active="Quitação"/);
 });
