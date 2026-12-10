@@ -102,7 +102,7 @@ create index if not exists office_workflow_cards_client_idx
 -- Cria um fluxo padrão por tenant que já possui cartões.
 insert into public.office_workflow_flows(empresa_id,name,description,sort_order,is_default,owner_id)
 select distinct c.empresa_id,'Fluxos e procedimentos',
- 'Fluxo principal do escritório. As etapas podem ser renomeadas, reordenadas e ampliadas.',0,true,null
+ 'Fluxo principal do escritório. As etapas podem ser renomeadas, reordenadas e ampliadas.',0,true,null::uuid
 from public.office_workflow_cards c
 where c.empresa_id is not null
   and not exists(
