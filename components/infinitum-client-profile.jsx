@@ -47,6 +47,7 @@ function QuitacaoRecords({records=[]}){
    <div className="ii-sale-heading"><div><strong>{labels[r.record_type]||'Registro de quitação'}</strong><small>{r.source_file} · {r.source_sheet} · linha {r.source_row} · {r.snapshot_at?date(r.snapshot_at):date(r.data_venda)}</small></div><strong>{status.label}</strong></div>
    <Fields compact items={[
     ['Status na fonte',r.status_detalhe||r.status_operacional],
+    ['Status de pagamento informado',r.status_pagamento],
     ['Data da venda',date(r.data_venda)],
     ['Data de quitação informada',date(r.data_quitacao)],
     ['Valor da venda',money(r.valor_venda)],
