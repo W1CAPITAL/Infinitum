@@ -72,7 +72,7 @@ function Board({db,session}){
    setStages(stageResult.data||[]);
    setCards(rows.map(x=>({...x,cliente_nome_snapshot:x.cliente_nome_snapshot||names.get(String(x.cliente_operacao_id))||''})));
    setStageFilter('');
-   setMobileStage((stageResult.data||[])[0]?.id||'');
+   setMobileStage((stageResult.data||[])[0]?.stage_key||'');
   }catch(e){setNotice(String(e?.message||e))}
   finally{setLoading(false)}
  },[db,session?.user?.id]);
@@ -107,7 +107,7 @@ function Board({db,session}){
   return [x.title,x.description,x.assigned_to,x.cliente_nome_snapshot].some(z=>String(z||'').toLowerCase().includes(filter.toLowerCase()));
  }),[cards,filter,priorityFilter,typeFilter,responsibleFilter,stageFilter,dueFilter,today]);
  const columns=useMemo(()=>buildWorkflowColumns(stages,visible),[stages,visible]);
- const mobileStageSelected=columns.some(x=>String(x.id)===String(mobileStage))?mobileStage:columns[0]?.id||'';
+ const mobileStageSelected=columns.some(x=>x.key===mobileStage)?mobileStage:columns[0]?.key||'';
 
  function openNewCard(stageId=''){
   setEditingCard('');setForm(blankCard(stageId||stages[0]?.id||''));setClientQuery('');setClientOptions([]);setAdding(true);
@@ -276,9 +276,9 @@ function Board({db,session}){
     <label style={{gridColumn:'1/-1'}}>Detalhes<textarea maxLength={2000} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label></div>
     <div className="inf-row-end"><button type="submit" className="inf-btn primary" disabled={busy||!stages.length}>{busy?'Salvando…':'Salvar no fluxo'}</button><button type="button" className="inf-btn" disabled={busy} onClick={()=>{setAdding(false);setEditingCard('')}}>Cancelar</button></div>
    </form></section>}
-  <nav className="office-mobile-stage-tabs" role="tablist" aria-label="Etapas do fluxo no celular">{stages.map(stage=><button key={stage.id} type="button" role="tab" aria-controls={'office-stage-'+stage.id} aria-selected={String(mobileStageSelected)===String(stage.id)} onClick={()=>{setStageFilter('');setMobileStage(stage.id)}}>{stage.name}<span>{visible.filter(x=>String(x.stage_id)===String(stage.id)).length}</span></button>)}</nav>
+  <nav className="office-mobile-stage-tabs" role="tablist" aria-label="Etapas do fluxo no celular">{stages.map(stage=><button key={stage.id} type="button" role="tab" aria-controls={'office-stage-'+stage.id} aria-selected={mobileStageSelected===stage.key} onClick={()=>{setStageFilter('');setMobileStage(stage.key)}}>{stage.name}<span>{visible.filter(x=>String(x.stage_id)===String(stage.id)).length}</span></button>)}</nav>
   {loading?<p className="inf-note">Carregando tipos de fluxo, etapas e cartões…</p>:<div className="office-kanban-columns" role="list" aria-label="Kanban jurídico">
-   {columns.map((stage,idx)=><section key={stage.id} id={'office-stage-'+stage.id} data-stage={stage.stage_key} data-mobile-current={String(stage.id)===String(mobileStageSelected)} className="office-kanban-column" aria-label={stage.name} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain')||dragged;move(id,stage.id)}} style={{'--office-stage-color':stage.color||'#788493'}}>
+   {columns.map((stage,idx)=><section key={stage.id} id={'office-stage-'+stage.id} data-stage={stage.stage_key} data-mobile-current={stage.key===mobileStageSelected} className="office-kanban-column" aria-label={stage.name} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain')||dragged;move(id,stage.id)}} style={{'--office-stage-color':stage.color||'#788493'}}>
     <header className="office-kanban-head"><span className="office-phase-dot"/><div><strong>{stage.name}</strong><small>{stage.hint}</small></div><b>{stage.items.length}</b><button type="button" className="office-kanban-stage-filter" aria-label={'Editar etapa '+stage.name} title={'Editar etapa '+stage.name} onClick={openStageEditor}><Settings2 size={14}/></button></header>
     <div className="office-kanban-stack"><button type="button" className="office-kanban-quickadd" onClick={()=>openNewCard(stage.id)}><Plus size={15}/> Novo card</button>{stage.items.map(x=><article className="office-kanban-card" data-priority={x.priority} key={x.id} draggable={!busy} onDragStart={e=>{setDragged(x.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',x.id)}}>
      <div className="office-kanban-line"><GripVertical size={13} aria-hidden="true"/><span>{x.card_type}</span><span className={'office-kanban-priority pr-'+x.priority}>{x.priority}</span><button type="button" className="office-kanban-card-edit" aria-label={'Editar '+x.title} onClick={()=>openEditCard(x)}><Pencil size={13}/></button></div>
