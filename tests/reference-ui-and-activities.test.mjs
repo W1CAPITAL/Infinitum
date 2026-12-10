@@ -6,7 +6,7 @@ import {CRM_AREAS,crmAreaHref} from '../lib/crm-navigation.mjs';
 const file=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('new judicial areas share the original CRM shell',()=>{
- assert.deepEqual(CRM_AREAS.map(a=>a.label),['Painel jurídico','Processos','Encerrados','Atividades','Análises internas','Scanner judicial','Tarefas','Vencidos','Supervisão','Fases e provas','Processos parados','Fluxos (POP)','Audiências','Agenda','Peças e petições','WhatsApp','Leads','Gerador de processos','Superagente','Mini Agentes','Relatórios','Integrações','Configurações','Gestão integrada']);
+ assert.deepEqual(CRM_AREAS.map(a=>a.label),['Painel jurídico','Processos','Quitação','Encerrados','Atividades','Análises internas','Scanner judicial','Tarefas','Vencidos','Supervisão','Fases e provas','Processos parados','Fluxos (POP)','Audiências','Agenda','Peças e petições','WhatsApp','Leads','Gerador de processos','Superagente','Mini Agentes','Relatórios','Integrações','Configurações','Gestão integrada']);
  assert.equal(crmAreaHref('Gestão integrada'),'/gestao-integrada');
  assert.equal(crmAreaHref('Mini Agentes'),'/agentes');
   assert.equal(crmAreaHref('Tarefas'),'/tarefas');
