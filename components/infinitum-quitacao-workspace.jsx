@@ -67,6 +67,7 @@ export default function InfinitumQuitacaoWorkspace({db,session}){
  useEffect(()=>{load()},[load]);
  const filtered=useMemo(()=>filterQuitacaoRecords(records,{search,status,type}),[records,search,status,type]);
  const summary=useMemo(()=>quitacaoSummary(records),[records]);
+ const linkedCount=useMemo(()=>records.filter(record=>!!record.cliente_operacao_id).length,[records]);
  const pageCount=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
  const currentPage=Math.min(page,pageCount-1);
  const visible=filtered.slice(currentPage*PAGE_SIZE,(currentPage+1)*PAGE_SIZE);
@@ -97,6 +98,7 @@ export default function InfinitumQuitacaoWorkspace({db,session}){
    <article><span><Clock3 size={16}/> Em andamento</span><strong>{loading?'—':fmt(summary.inProgress)}</strong><small>Acompanhamento aberto</small></article>
    <article><span><AlertTriangle size={16}/> Críticos</span><strong>{loading?'—':fmt(summary.critical)}</strong><small>Status crítico na origem</small></article>
    <article><span><Archive size={16}/> Apreendidos</span><strong>{loading?'—':fmt(summary.seized)}</strong><small>Não comprova quitação</small></article>
+   <article><span><ExternalLink size={16}/> Com Ficha 360°</span><strong>{loading?'—':fmt(linkedCount)}</strong><small>Vínculo direto confirmado</small></article>
   </section>
   <section className="inf-panel inf-q-register">
    <div className="inf-q-register-head"><div><h2>Registros de quitação</h2><p>Uma linha por registro original, sem somar ou substituir lançamentos.</p></div><span>{loading?'Consultando…':fmt(filtered.length)+' de '+fmt(records.length)+' registros'}</span></div>
