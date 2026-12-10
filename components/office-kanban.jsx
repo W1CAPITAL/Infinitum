@@ -112,11 +112,18 @@ function Board({db,session}){
  function openNewCard(stageId=''){
   setEditingCard('');setForm(blankCard(stageId||stages[0]?.id||''));setClientQuery('');setClientOptions([]);setAdding(true);
  }
- function openEditCard(card){
+ async function openEditCard(card){
+  let clientName=card.cliente_nome_snapshot||'';
+  let options=[];
+  if(card.cliente_operacao_id){
+   const lookup=await db.from('clientes_operacao').select('id,cliente').eq('id',card.cliente_operacao_id).maybeSingle();
+   if(!lookup.error&&lookup.data){clientName=lookup.data.cliente;options=[lookup.data]}
+   else options=[{id:card.cliente_operacao_id,cliente:clientName||'Cliente vinculado'}];
+  }
   setEditingCard(card.id);
-  setForm({title:card.title||'',description:card.description||'',stage_id:card.stage_id||'',priority:card.priority||'normal',card_type:card.card_type||'tarefa',due_on:card.due_on||'',assigned_to:card.assigned_to||'',cliente_operacao_id:card.cliente_operacao_id||'',cliente_nome_snapshot:card.cliente_nome_snapshot||''});
-  setClientQuery(card.cliente_nome_snapshot||'');
-  setClientOptions(card.cliente_operacao_id?[{id:card.cliente_operacao_id,cliente:card.cliente_nome_snapshot||'Cliente vinculado'}]:[]);
+  setForm({title:card.title||'',description:card.description||'',stage_id:card.stage_id||'',priority:card.priority||'normal',card_type:card.card_type||'tarefa',due_on:card.due_on||'',assigned_to:card.assigned_to||'',cliente_operacao_id:card.cliente_operacao_id||'',cliente_nome_snapshot:clientName});
+  setClientQuery(clientName);
+  setClientOptions(options);
   setAdding(true);
  }
  async function saveCard(e){
