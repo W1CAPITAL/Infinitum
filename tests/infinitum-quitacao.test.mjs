@@ -62,7 +62,17 @@ test('directory reads the base processos table rather than the failing aggregate
  };
  const db={from(table){
   calls.push(table);const filters={};
-  const q={select(){return q},eq(k,v){filters[k]=v;return q},order(){return q},range(){return Promise.resolve({data:rows[table]||[],error:null})}};
+  const q={select(columns){
+   if(table==='processos'){
+    // Match the production base table schema, not the historical association view.
+    assert.ok(!columns.split(',').includes('cliente_operacao_id'),'processos has no cliente_operacao_id column');
+    assert.ok(columns.split(',').includes('dados'),'preserve legacy process data');
+   }
+   return q;
+  },eq(k,v){filters[k]=v;return q},order(){return q},range(){
+   assert.equal(filters.empresa_id,org);
+   return Promise.resolve({data:rows[table]||[],error:null})
+  }};
   return q;
  }};
  const result=await loadUnifiedDirectory(db,org);
@@ -70,6 +80,7 @@ test('directory reads the base processos table rather than the failing aggregate
  assert.ok(!calls.includes('infinitum_cliente_processos_v2'));
  const client=result.directory.find(x=>x.id==='h:c1');
  assert.equal(client.processos.length,1);
+ assert.equal(client.processos[0].vinculo,'nome_exato');
  assert.equal(client.quitacao.length,1);
 });
 
